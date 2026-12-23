@@ -127,7 +127,7 @@
 
   let C, corners, hex, shops, cx, cy, uArr;
   const wide = () => innerWidth > 860;
-  const pad = () => (wide() ? { top: 230, bottom: 60, left: 40, right: 420 } : 20);
+  const pad = () => (wide() ? { top: 100, bottom: 60, left: 40, right: 420 } : 20);
   const map = new maplibregl.Map({
     container: 'map',
     attributionControl: false,

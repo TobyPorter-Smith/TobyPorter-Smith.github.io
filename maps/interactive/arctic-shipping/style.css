@@ -450,3 +450,30 @@ button:focus-visible,
     transition: none !important;
   }
 }
+
+/* Go back button */
+.back {
+  position: fixed;
+  left: 20px;
+  top: 20px;
+  z-index: 3;
+  padding: 15px 18px;
+  border-radius: 999px;
+  background: var(--panel);
+  color: var(--txt);
+  font: 600 15px/1 Inter, sans-serif;
+  text-decoration: none;
+}
+.back:hover {
+  color: var(--sun);
+}
+
+/* Title: hidden on screen, still read aloud by screen readers */
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

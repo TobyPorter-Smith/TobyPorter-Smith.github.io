@@ -8,8 +8,8 @@ My portfolio website. Interactive maps and research on energy, resources and pol
 
 | Map | Tools |
 |---|---|
-| [Off-grid solar in four African countries](maps/off-grid-solar.html) | R, MapLibre |
-| [Arctic ice and shipping](maps/arctic-shipping.html) | Python |
+| [Off-grid solar in four African countries](maps/interactive/off-grid-solar/index.html) | R, MapLibre |
+| [Arctic ice and shipping](maps/interactive/arctic-shipping/index.html) | Python |
 
 ## Research
 
@@ -26,7 +26,6 @@ index.html            Maps (home page)
 research.html         Research
 about.html            About me
 cv.pdf                My CV
-maps/                 A page for each map
 maps/interactive/     The maps themselves, one folder each:
   index.html            the page
   style.css             how it looks
@@ -41,7 +40,7 @@ It is plain HTML, CSS and JavaScript, with no build step. The interactive maps l
 
 ## Data and credits
 
-Each project page lists its data sources and limits. The data belongs to its original publishers, under their own licences.
+Each map and paper lists its data sources. The data belongs to its original publishers, under their own licences.
 
 Fonts: Archivo and Inter, SIL Open Font License.
 
