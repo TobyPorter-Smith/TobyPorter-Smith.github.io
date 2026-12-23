@@ -1,0 +1,4 @@
+# Same line endings on every computer
+* text=auto
+*.bin binary
+*.webp binary
