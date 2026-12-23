@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Measuring instability in 145 countries</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Plain-English explainer of an MSc dissertation on measuring hidden instability in 145 countries.">
+<link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+<nav aria-label="Main">
+  <a class="me" href="../index.html">Toby Porter-Smith</a>
+  <div>
+    <a href="../index.html">Maps</a>
+    <a href="../research.html" aria-current="page">Research</a>
+    <a href="../about.html">About</a>
+    <a class="btn" href="#contact">Contact</a>
+  </div>
+  <a class="cv" href="../cv.pdf">CV</a>
+</nav>
+
+<main>
+<header class="band detail">
+  <a class="back" href="../research.html">All research</a>
+  <h1>Measuring instability in 145 countries</h1>
+  <p class="lead">A model reading four everyday signals ranked coming economic crises slightly better than a simple baseline. For civil unrest, it did worse.</p>
+  
+  <dl class="meta"><div><dt>Type</dt><dd>MSc International Development, Bristol</dd></div><div><dt>Method</dt><dd>Bayesian hidden Markov model</dd></div><div><dt>Date</dt><dd>2026</dd></div></dl>
+</header>
+<section class="band white">
+  <h2>Two kinds of instability, two different shapes</h2>
+  <div class="wide" style="margin-top:28px"><img src="../assets/images/measuring-instability.png" style="width:100%;max-width:1000px" width="1504" height="816" alt="Line chart from 2004 to 2020. The economic crisis index spikes to 54% in October 2008. The civil unrest index sits higher from 2012 to 2019 without a single peak"></div>
+  <p class="note" style="margin-top:14px">Average probability, across 145 countries, of being in each state in each month. Economic crisis peaked at 54% in October 2008. Civil unrest stayed higher from 2012 to 2019.</p>
+</section>
+<section class="band white" style="padding-top:0"><div class="cols">
+  <div><h2>The problem</h2><p>Most measures of instability count events, such as battle deaths or coups. A country close to collapse can look as calm as a secure one until the day violence starts.</p><p>I treated stability as a hidden condition that a country has more or less of, and tried to read it as it moves.</p></div>
+  <div><h2>How it works</h2><p>Think of a doctor who can’t see an illness directly, so reads the symptoms. The model reads four: exchange rates, inflation, protest, and threats between governments and their opponents.</p><p>Each month it estimates how likely a country is to be calm, in economic crisis or in civil unrest. The method is a Bayesian hidden Markov model.</p></div>
+  <div><h2>How I tested it</h2><p>I trained it on data up to 2009, then tested it on 2010 onwards. I compared it with simply assuming that today’s reading carries on.</p><p>I also traced six known episodes, without telling the model when they happened.</p></div>
+  <div><h2>How well it ranked future onsets</h2>
+    <table class="scores"><thead><tr><th>Three months ahead</th><th>Model</th><th>Baseline</th></tr></thead><tbody><tr><td>Economic crisis</td><td><strong>0.700</strong></td><td>0.688</td></tr><tr><td>Civil unrest</td><td>0.565</td><td><strong>0.596</strong></td></tr></tbody></table>
+    <p class="note">0.5 is a coin toss and 1.0 is perfect. For economic crisis, the lead grows to 0.670 against 0.641 at 24 months.</p></div>
+  <div><h2>Why unrest is harder</h2><p>Protest and political threats come from the same news data. When coverage grows, both rise together, whether or not anything has changed. Four signals weren’t enough to separate the two for a single country.</p></div>
+  <div><h2>What it can’t do</h2><ul><li>It’s a proof of concept, not an early-warning system.</li><li>It doesn’t measure war. Sri Lanka read as calm during its civil war, because protest was suppressed.</li><li>The onsets in the table come from the model’s own estimates, so that test is internal. The six historical cases are the outside check.</li><li>It shows which way things are moving, not why.</li></ul></div>
+  <div><h2>Sources</h2><ul><li>Exchange rates and inflation: International Monetary Fund</li><li>Protest and political threats: ICEWS event data</li><li>Democracy: V-Dem Electoral Democracy Index</li><li>Income: World Bank World Development Indicators</li></ul></div>
+  <div><h2>Full title</h2><p>Can Implied Geopolitical Risk Inform the Estimation of Latent International Stability and Register Shifts in the Condition Ahead of an Observable Disturbance?</p><p>Email <a href="mailto:talps@outlook.com">talps@outlook.com</a> for a copy.</p></div>
+</div></section>
+<a class="next band" href="uranium-demand.html"><span>Next paper</span>How certain is uranium demand?</a>
+</main>
+<footer class="band" id="contact">
+  <h2>Hiring, or have a question about the work?</h2>
+  <p>Email me at <a href="mailto:talps@outlook.com">talps@outlook.com</a></p>
+</footer>
+</body>
+</html>

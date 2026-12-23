@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link rel="icon" href="data:," />
+    <title>As the Ice Went, the Ships Came</title>
+    <meta
+      name="description"
+      content="Infographic map of the Arctic, 1979 to 2026: September sea ice each year against cargo on Russia's Northern Sea Route, crossings of Canada's Northwest Passage and ships entering the Arctic. 30 Day Map Challenge, Day 3."
+    />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/archivo@5.1.0/800.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/archivo@5.1.0/600.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5.1.0/400.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5.1.0/600.css" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <canvas
+      id="gl"
+      role="img"
+      aria-label="Map of the Arctic seen from space, showing the summer ice and the shipping routes for the chosen year."
+    ></canvas>
+    <canvas id="still" aria-hidden="true"></canvas>
+    <canvas id="ink" aria-hidden="true"></canvas>
+    <div class="chip" id="cR">
+      <b><i id="nR" style="font-style: normal"></i><small>million tonnes</small></b
+      ><span id="tR">cargo past Russia</span><span id="xR"></span><span class="w" id="wR"></span>
+    </div>
+    <div class="chip" id="cC">
+      <b><i id="nC" style="font-style: normal"></i><small>million tonnes</small></b
+      ><span id="tC">past Canada</span><span id="xC"></span><span class="w" id="wC"></span>
+    </div>
+    <div class="chip" id="cA">
+      <b><i id="nA" style="font-style: normal"></i><small>ships</small></b
+      ><span id="tA">entered the Arctic</span>
+    </div>
+    <div class="head" aria-live="polite"><h1 id="h"></h1></div>
+    <section class="panel" aria-label="Year and charts">
+      <div class="pills" id="era">
+        <div class="thumb"></div>
+        <button data-y="1979">1979</button><button data-y="1987">1987</button><button data-y="1998">1998</button
+        ><button data-y="2008">2008</button><button data-y="2026">Today</button>
+      </div>
+      <div class="top">
+        <div id="yr"></div>
+        <div class="now i"><b id="vI"></b><br />Ice</div>
+        <div class="now s"><b id="vR"></b><br />Russia</div>
+        <div class="now c"><b id="vC"></b><br />Canada</div>
+      </div>
+      <svg id="ch" role="slider" tabindex="0" aria-label="Year" aria-valuemin="1979" aria-valuemax="2026" preserveAspectRatio="none"></svg>
+      <div class="ax"><span>1979</span><span>Ice in million km², cargo in million tonnes</span><span>2026</span></div>
+    </section>
+    <div class="row">
+      <button class="round" popovertarget="src">Sources</button
+      ><button
+        class="info"
+        aria-label="How to read this"
+        data-tip="Pick a year, or go from 1979 to Today to watch the layers form. White is that September's ice. As it shrinks it leaves a layer of blue for each ten-year span, showing where ice sat in at least half of those Septembers. Oldest is bluest. Routes grow wider and brighter with traffic, with Russia and Canada on the same scale. Canada's cargo is ore from Arctic mines, the only part with a yearly record, so its real total is a little higher. Less ice helps shipping but is not the only cause: most growth past Russia is new gas and oil."
+      ></button>
+    </div>
+    <div id="src" popover>
+      <p>
+        <b>Ice</b>
+        <a href="https://nsidc.org/data/g02135" target="_blank" rel="noopener">NSIDC Sea Ice Index v4</a>, September averages, 1979 to 2026.
+      </p>
+      <p>
+        <b>Cargo past Russia</b> 2012 to 2025 from
+        <a
+          href="https://atommedia.online/en/reference/rosatom-infrastrukturnyy-operator-severnogo-morskogo-puti-2/"
+          target="_blank"
+          rel="noopener"
+          >Rosatom</a
+        >. 2026
+        <a
+          href="https://gcaptain.com/russias-northern-sea-route-breaks-40-million-tonne-barrier-for-first-time-but-putins-ambitions-remain-out-of-reach/"
+          target="_blank"
+          rel="noopener"
+          >passed 40 million tonnes on 17 November</a
+        >, so the final figure will be higher. 1987 to 2008 from
+        <a
+          href="https://www.rha.is/static/files/NRF/OpenAssemblies/Hveragerdi2011/proceedings/komiokova_eo.pdf"
+          target="_blank"
+          rel="noopener"
+          >Komiokova 2011</a
+        >. Other years from published copies of the Soviet and Russian route records. No figure was found for 1979, 1982 and 1983.
+      </p>
+      <p>
+        <b>Crossings past Canada</b>
+        <a href="https://thenorthwestpassage.info/wp-content/uploads/2026/01/NWP-Transits-2025.pdf" target="_blank" rel="noopener"
+          >R. K. Headland, Scott Polar Research Institute</a
+        >, full crossings by any vessel, yachts included, to 2025.
+      </p>
+      <p>
+        <b>Ore from Canada</b> 2015 to 2024 from
+        <a
+          href="https://baffinland.com/_resources/document_portal/2023-Passive-Acoustic-Monitoring-Report.pdf"
+          target="_blank"
+          rel="noopener"
+          >Baffinland</a
+        >, shipped through Milne Inlet. The figures for 1979 to 2002 are estimates for the Nanisivik and Polaris mines, from
+        <a href="https://www.northernminer.com/news/wolfden-pushes-ahead-at-high-lake/" target="_blank" rel="noopener">The Northern Miner</a
+        >. No mine shipped ore from 2003 to 2014. No total was found for 2025 or 2026.
+      </p>
+      <p>
+        <b>Crossings past Russia</b>
+        <a href="https://chnl.no/news/key-results-of-nsr-transit-navigation-in-2026/" target="_blank" rel="noopener"
+          >Centre for High North Logistics</a
+        >.
+      </p>
+      <p>
+        <b>Ships in the Arctic</b>
+        <a href="https://arctic-council.org/news/increase-in-arctic-shipping/" target="_blank" rel="noopener">PAME, Arctic Council</a>, each
+        ship counted once a year inside the Polar Code area. Counting began in 2013.
+      </p>
+      <p>
+        <b>Lanes</b>
+        <a href="https://datacatalog.worldbank.org/search/dataset/0037580" target="_blank" rel="noopener">World Bank and IMF</a>
+        ship positions, 2015 to 2021. <b>Ocean floor</b> IBCAO v5.2 and NOAA ETOPO 2022. <b>Coast</b> Natural Earth.
+      </p>
+      <p><b>Idea</b> Tanisha M. Fazal, "How Not to Win the Arctic", Foreign Affairs, January/February 2027.</p>
+    </div>
+    <script src="map.js"></script>
+  </body>
+</html>

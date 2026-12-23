@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Off-grid solar in four African countries</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Interactive map of off-grid population and pay-as-you-go solar shops in Kenya, Zambia, Benin and Senegal.">
+<link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body>
+<nav aria-label="Main">
+  <a class="me" href="../index.html">Toby Porter-Smith</a>
+  <div>
+    <a href="../index.html" aria-current="page">Maps</a>
+    <a href="../research.html">Research</a>
+    <a href="../about.html">About</a>
+    <a class="btn" href="#contact">Contact</a>
+  </div>
+  <a class="cv" href="../cv.pdf">CV</a>
+</nav>
+
+<main>
+<header class="band detail">
+  <a class="back" href="../index.html">All maps</a>
+  <h1>Off-grid solar in four African countries</h1>
+  <p class="lead">About 15.1 million people across four countries live more than 5 km from a mapped power line. If a shop can serve people within 40 km, 10.4 million of them are still out of reach.</p>
+  <div class="links"><a class="btn" href="interactive/off-grid-solar/index.html">Open the interactive map</a></div>
+  <dl class="meta"><div><dt>Type</dt><dd>Interactive map</dd></div><div><dt>Tools</dt><dd>R, MapLibre</dd></div><div><dt>Date</dt><dd>December 2026</dd></div></dl>
+</header>
+<div class="band" style="padding-top:0"><a class="shot" style="display:block" href="interactive/off-grid-solar/index.html"><img src="../assets/images/off-grid-solar-screen.jpg" width="1600" height="1000" alt="The interactive map of four African countries, with controls for off-grid distance, shop reach and number of new shops"></a></div>
+<section class="band white"><div class="cols">
+  <div><h2>The question</h2><p>Who lives beyond the power grid, and could pay-as-you-go solar reach them? Solar Panda sells solar home systems on credit in Kenya, Zambia, Benin and Senegal. I mapped its 150 listed shops against the people the grid misses.</p></div>
+  <div><h2>How it was made</h2><p>Population at 100 m detail is compared with the nearest power line and the nearest shop. You choose what counts as off-grid, how far a shop reaches and how many new shops to add.</p><p>Suggested shops are picked one at a time. Each goes where it reaches the most off-grid people not yet covered. At the starting settings, three of the first five are in northern Kenya.</p></div>
+  <div><h2>What it can’t show</h2><ul><li>Grid data differs by country and dates from 2017 to 2022, so newer lines are missing.</li><li>Senegal has no public data on its local lines, so part of its grid is modelled. Compare countries with care.</li><li>Reach is straight-line distance, not travel time.</li><li>Living near a line doesn’t mean having a connection.</li></ul></div>
+  <div><h2>Sources</h2><ul><li>Population: WorldPop, with ZamStats for Zambia</li><li>Grid: World Bank Africa grid map (2017), World Bank/ZESCO (2022), KPLC (2020), KTH/Kartoza (2022) and Gridfinder (2020)</li><li>Shops: Solar Panda shop finder, 21 December 2026</li><li>Relief and borders: WorldClim, Natural Earth</li></ul></div>
+</div></section>
+<a class="next band" href="arctic-shipping.html"><span>Next map</span>Arctic ice and shipping</a>
+</main>
+<footer class="band" id="contact">
+  <h2>Hiring, or have a question about the work?</h2>
+  <p>Email me at <a href="mailto:talps@outlook.com">talps@outlook.com</a></p>
+</footer>
+</body>
+</html>
