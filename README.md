@@ -2,13 +2,13 @@
 
 My portfolio website. Interactive maps and research on energy, resources and political risk.
 
-![Off-grid solar in four African countries](assets/images/off-grid-solar.jpg)
+![Solar Panda’s reach in four African countries](assets/images/solar-panda-reach.jpg)
 
 ## Maps
 
 | Map | Tools |
 |---|---|
-| [Off-grid solar in four African countries](maps/interactive/off-grid-solar/index.html) | R, MapLibre |
+| [Solar Panda’s reach in four African countries](maps/interactive/solar-panda-reach/index.html) | R, MapLibre |
 | [Arctic ice and shipping](maps/interactive/arctic-shipping/index.html) | Python |
 
 ## Research
