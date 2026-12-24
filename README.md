@@ -16,8 +16,6 @@ My portfolio website. Interactive maps and research on energy, resources and pol
 | Paper | Method |
 |---|---|
 | [How certain is uranium demand?](research/uranium-demand.html) | Monte Carlo simulation |
-| [Uranium supply outlook, 2025 to 2040](research/uranium-supply.html) | Monte Carlo simulation |
-| [Measuring instability in 145 countries](research/measuring-instability.html) | Bayesian hidden Markov model |
 
 ## How the site is organised
 
@@ -32,7 +30,7 @@ maps/interactive/     The maps themselves, one folder each:
   map.js                how it works
   data/                 the data it draws
   images/               terrain and other layers
-research/             A page for each paper
+research/             The paper’s page and its PDF
 assets/               Styles, fonts and images
 ```
 
