@@ -6,57 +6,53 @@
     <title>Solar Panda’s reach in Africa</title>
     <meta
       name="description"
-      content="Interactive relief map of the four countries where Solar Panda runs solar shops (Kenya, Zambia, Benin, Senegal), showing people who live far from the power grid and how far the 150 shops reach. Pick a country, set what counts as off-grid and how far a shop reaches, see a crimson gradient of unreached off-grid people, compare countries, and get suggested sites for new shops. A planning map, coverage gap or site-selection tool."
+      content="Interactive relief map of the four countries where Solar Panda runs solar shops (Kenya, Zambia, Benin, Senegal), showing people who live far from the power grid and how far the 150 shops reach. Pick a country, set what counts as off-grid and how far a shop reaches, see a crimson gradient of unreached off-grid people, and get suggested sites for new shops. A planning map, coverage gap or site-selection tool."
     />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/archivo@5.1.0/800.css" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/archivo@5.1.0/600.css" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5.1.0/400.css" />
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/inter@5.1.0/600.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans@6.0.1/400.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans@6.0.1/500.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans@6.0.1/600.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans@6.0.1/700.css" />
     <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" />
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
     <div class="app">
-      <a class="back" href="../../../index.html"><span aria-hidden="true">←</span> Go back</a>
-      <div class="title">
-        <h1 id="headline" class="sr"><em id="hNum" class="num">–</em> <span id="hTxt">people off‑grid and out of reach</span></h1>
-        <div class="seg" role="group" aria-label="Country" id="chips"></div>
-        <div id="status">Loading map…</div>
-      </div>
       <div id="map" role="region" aria-label="Map of Solar Panda's four countries"></div>
-      <div class="scalebar" id="scalebar" aria-label="Map scale"></div>
-      <div class="legend">
-        <h3>Out of reach per 100 km²</h3>
-        <div class="ramp" aria-hidden="true"></div>
-        <div class="rampl"><span>150</span><span>10k+</span></div>
-        <div class="key">
-          <span><b></b>Shop reach</span><span><b class="nw"></b>New shop</span><span><s></s>Power line</span>
-        </div>
+
+      <!-- Top left -->
+      <a class="back" href="../../../index.html"
+        ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4M11 5l-7 7 7 7" /></svg><span>All maps</span></a
+      >
+
+      <!-- Title, with a sentence that changes with the country and the settings -->
+      <header class="story">
+        <h1>Solar Panda’s reach <span>Off-grid people in four African countries</span></h1>
+        <p id="story" hidden>
+          <em><b id="fOff"></b> people</em> live more than <span id="sG"></span> from a power line in <span id="sWhere"></span>.
+        </p>
+      </header>
+
+      <!-- Top centre: country -->
+      <div class="title">
+        <div class="seg" role="group" aria-label="Country" id="chips"></div>
+        <div id="status" role="status">Loading map…</div>
       </div>
-      <aside class="panel">
-        <div class="stats">
-          <div class="stat off">
-            <b id="fOff">–</b><span>Off-grid<button type="button" class="info" id="iOff" aria-label="What off-grid means"></button></span>
-          </div>
-          <div class="stat">
-            <b id="fUn">–</b
-            ><span>Out of reach<button type="button" class="info" id="iUn" aria-label="What out of reach means"></button></span>
-          </div>
-          <div class="stat">
-            <b id="fCov">–</b
-            ><span>Within reach<button type="button" class="info" id="iCov" aria-label="What within reach means"></button></span>
-          </div>
-          <div class="stat new">
-            <b id="fNew">–</b
-            ><span>New shops add<button type="button" class="info" id="iNew" aria-label="What new shops add means"></button></span>
-          </div>
-        </div>
 
-        <div>
-          <h3>Share off-grid<button type="button" class="info" id="iShare" aria-label="What share off-grid means"></button></h3>
-          <div class="rows" id="ctab"></div>
-        </div>
+      <!-- Top right: settings and layers. Each button opens the card named in its aria-controls -->
+      <div class="tools">
+        <button type="button" class="tool" aria-expanded="false" aria-controls="settings" aria-label="Settings" title="Settings">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 7h9M19 7h1M4 17h1M11 17h9" />
+            <circle cx="16" cy="7" r="3" />
+            <circle cx="8" cy="17" r="3" />
+          </svg>
+        </button>
+        <button type="button" class="tool" aria-expanded="false" aria-controls="layers" aria-label="Layers" title="Layers">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2.5 8.2 12 13.4l9.5-5.2zM2.5 12.4l9.5 5.2 9.5-5.2M2.5 16.6l9.5 5.2 9.5-5.2" /></svg>
+        </button>
+      </div>
 
+      <section class="card" id="settings" aria-label="Settings" hidden>
         <div class="ctl">
           <div class="hdr">
             <h3>Off-grid distance<button type="button" class="info" id="iG" aria-label="About off-grid distance"></button></h3>
@@ -64,7 +60,6 @@
           </div>
           <div class="pills" role="group" aria-label="Off-grid distance" id="gth"></div>
         </div>
-
         <div class="ctl">
           <div class="hdr">
             <h3><label for="reach">Shop reach</label><button type="button" class="info" id="iR" aria-label="About shop reach"></button></h3>
@@ -72,7 +67,6 @@
           </div>
           <input type="range" id="reach" min="10" max="100" step="5" value="40" />
         </div>
-
         <div class="ctl">
           <div class="hdr">
             <h3><label for="nsite">New shops</label><button type="button" class="info" id="iN" aria-label="About new shops"></button></h3>
@@ -81,34 +75,54 @@
           <input type="range" id="nsite" min="0" max="15" step="1" value="5" />
           <ol id="sites"></ol>
         </div>
+      </section>
 
-        <div>
-          <h3>Layers</h3>
-          <label class="sw"
-            ><span><em style="background: #b8304a"></em>Unreached people</span><input type="checkbox" role="switch" id="lHex" checked
-          /></label>
-          <label class="sw"
-            ><span
-              ><em style="background: #8c97aa"></em>People dots<button
-                type="button"
-                class="info warn"
-                id="iDots"
-                aria-label="About people dots"
-              ></button></span
-            ><input type="checkbox" role="switch" id="lDots"
-          /></label>
-          <label class="sw"
-            ><span><em style="background: #6e9ce8"></em>Power lines</span><input type="checkbox" role="switch" id="lGrid" checked
-          /></label>
-          <label class="sw"
-            ><span><em style="background: var(--sun)"></em>Shops and reach</span><input type="checkbox" role="switch" id="lShop" checked
-          /></label>
-          <label class="sw"
-            ><span><em style="background: linear-gradient(135deg, #5f9561, #ebd29a, #8e6a55)"></em>Relief</span
-            ><input type="checkbox" role="switch" id="lRel" checked
-          /></label>
+      <section class="card" id="layers" aria-label="Layers" hidden>
+        <label class="sw"
+          ><span><em style="background: #b8304a"></em>Unreached people</span><input type="checkbox" role="switch" id="lHex" checked
+        /></label>
+        <label class="sw"
+          ><span
+            ><em style="background: #8c97aa"></em>People dots<button
+              type="button"
+              class="info warn"
+              id="iDots"
+              aria-label="About people dots"
+            ></button></span
+          ><input type="checkbox" role="switch" id="lDots"
+        /></label>
+        <label class="sw"
+          ><span><em style="background: #1e3f73"></em>Power lines</span><input type="checkbox" role="switch" id="lGrid" checked
+        /></label>
+        <label class="sw"
+          ><span><em style="background: var(--sun)"></em>Shops and reach</span><input type="checkbox" role="switch" id="lShop" checked
+        /></label>
+        <label class="sw"
+          ><span><em style="background: linear-gradient(135deg, #5f9561, #ebd29a, #8e6a55)"></em>Relief</span
+          ><input type="checkbox" role="switch" id="lRel" checked
+        /></label>
+      </section>
+
+      <!-- Bottom left: key -->
+      <div class="legend">
+        <h3>Out of reach per 100 km²</h3>
+        <div class="ramp" aria-hidden="true"></div>
+        <div class="rampl"><span>150</span><span>10k+</span></div>
+        <div class="key">
+          <span><b></b>Shop reach</span><span><b class="nw"></b>New shop</span><span><s></s>Power line</span>
         </div>
-      </aside>
+      </div>
+
+      <!-- Notes. map.js writes them and draws an arrow from the map to each. On phones they become a card at the bottom -->
+      <svg id="arrows" aria-hidden="true"></svg>
+      <div class="notes" id="notes" hidden>
+        <div class="note unreached" data-short="No shop near"><b id="fUn"></b><p id="pUn"></p></div>
+        <div class="note reached" data-short="Within reach"><b id="fCov"></b><p id="pCov"></p></div>
+        <div class="note new" data-short="New shops add"><b id="fNew"></b><p id="pNew"></p></div>
+      </div>
+
+      <!-- Bottom right -->
+      <div class="scalebar" id="scalebar" aria-label="Map scale"></div>
     </div>
 
     <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>

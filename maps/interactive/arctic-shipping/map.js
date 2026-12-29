@@ -7,7 +7,6 @@
     stc = $('#still'),
     gl = cv.getContext('webgl2', {
       antialias: false,
-      alpha: false,
       powerPreference: 'high-performance',
     });
   // ---------- numbers ----------
@@ -87,25 +86,26 @@
     R,
     D,
     k = 1;
-  const wide = () => W > 860;
+  const wide = () => W > 1000;
   const scr = (v) => [cx + R * dot(v, R_), cy - R * dot(v, U_)];
   const size = () => {
     W = innerWidth;
     H = innerHeight;
     dpr = Math.min(devicePixelRatio || 1, 2);
     if (wide()) {
-      cy = H * 0.52;
-      R = 1.2415 * Math.min(W * 0.47, H * 0.68);
-      cx =
-        W > 1500
-          ? W * 0.6
-          : Math.max(W * 0.6, $('.panel').getBoundingClientRect().right + 12 + 0.88 * R);
+      // the whole disc fits between the top of the screen and the timeline, a little right of the middle
+      const r = Math.min((H - (W > 1500 ? 215 : 190)) / 2, W * 0.23);
+      R = r / 0.665;
+      cx = W * 0.54 + 0.147 * R;
+      cy = 24 + r + 0.1 * R;
     } else {
-      cx = W * 0.5;
-      cy = H * 0.4;
-      R = Math.min(W * 0.8, H * 0.38);
+      // between the title and the timeline
+      R = Math.min(W * 0.455, (H - 400) / 2) / 0.665;
+      cx = W * 0.5 + 0.147 * R;
+      cy = 136 + (H - 400) / 2 + 0.1 * R;
     }
     fit();
+    scale();
     place();
     if (D) {
       bake();
@@ -113,6 +113,21 @@
     }
     thumbs();
     dirty = true;
+  };
+  // Scale bar, drawn like the one on the Solar Panda map. The view is a globe seen from space, so R pixels
+  // is one Earth radius at the middle of the view, and the scale is true there
+  const scale = () => {
+    const total = wide() ? 1000 : 2000,
+      seg = (total / 4 / RE) * R,
+      w = seg * 4;
+    let s = '';
+    for (let i = 0; i < 4; i++)
+      for (const j of [0, 1])
+        s += `<rect x="${(i * seg).toFixed(1)}" y="${16 + 4 * j}" width="${seg.toFixed(1)}" height="4" fill="${(i + j) % 2 ? '#141412' : '#fff'}"/>`;
+    for (const km of w > 70 ? [0, total / 2, total] : [0, total])
+      s += `<text x="${((km / total) * w).toFixed(1)}" y="11" text-anchor="middle">${km}</text>`;
+    $('#scalebar').innerHTML =
+      `<svg width="${Math.round(w + 46)}" height="26" viewBox="-6 0 ${Math.round(w + 46)} 26">${s}<rect x="0" y="16" width="${w.toFixed(1)}" height="8" fill="none" stroke="#141413" stroke-width="1.2"/><text x="${(w + 20).toFixed(1)}" y="11">km</text></svg>`;
   };
   const fit = () => {
     for (const c of [cv, ink, stc]) {
@@ -147,7 +162,7 @@ const float E=.0818191908, KN=${KN.toFixed(4)};
 void main(){
   a0=a1=a2=a3=a4=vec4(0); vec2 p=vec2(gl_FragCoord.x-C.x,gl_FragCoord.y-C.y)/R; float r2=dot(p,p); float w=sqrt(max(1.-r2,0.)); vec3 e=M*vec3(p,w);
   float h=length(e.xy), t=h/(1.+e.z)*pow((1.+E*e.z)/(1.-E*e.z),E*.5); vec2 d=h>1e-7?e.xy/h:vec2(0,1);
-  vec2 q=KN*t*.70710678*vec2(d.y+d.x,d.x-d.y),dx=dFdx(q),dy=dFdy(q); float f=smoothstep(.645,.90,e.z), km=6371./R; if(r2>=1.||f<=0.) return;
+  vec2 q=KN*t*.70710678*vec2(d.y+d.x,d.x-d.y),dx=dFdx(q),dy=dFdy(q); float f=smoothstep(.7385,.7415,e.z), km=6371./R; if(r2>=1.||f<=0.) return;
   vec2 g=q/12000.+.5; vec2 b=vec2(7600.,8700.),u=(q+vec2(3850.,4650.))/b; float in_=float(all(greaterThan(u,vec2(.002)))&&all(lessThan(u,vec2(.998)))); u=clamp(u,0.,1.);
   vec2 i=textureGrad(past,u,dx/b,dy/b).rg*in_;
   float lo=degrees(atan(e.y,e.x)), la=degrees(asin(e.z)), el=lo<-169.5?lo+360.:lo, up=smoothstep(65.,67.,la);
@@ -162,15 +177,15 @@ uniform vec2 C; uniform float R,yf,k0,l0; uniform vec4 S; uniform sampler2D b0,b
 vec3 ramp(float t){ vec3 a=vec3(18,140,196),b=vec3(70,178,220),c=vec3(140,212,236),d=vec3(205,236,246); return (t<.3?mix(a,b,t/.3):t<.65?mix(b,c,(t-.3)/.35):mix(c,d,min((t-.65)/.35,1.)))/255.; }
 float fld(vec2 u,int y){ vec2 g=vec2(304,348); return texture(ice,(vec2(y%7,y/7)*g+clamp(u*g,vec2(.5),g-.5))/vec2(textureSize(ice,0))).r; }
 void main(){
-  vec2 p=vec2(gl_FragCoord.x-C.x,gl_FragCoord.y-C.y)/R; float r2=dot(p,p), r=sqrt(r2), px=1./R, edge=smoothstep(1.+px,1.-px,r); if(edge<=0.){ o=vec4(0,0,0,1); return; }
+  vec2 p=vec2(gl_FragCoord.x-C.x,gl_FragCoord.y-C.y)/R; float r2=dot(p,p), r=sqrt(r2), px=1./R, edge=smoothstep(1.+px,1.-px,r); if(edge<=0.){ o=vec4(0); return; }
   ivec2 at=ivec2(gl_FragCoord.xy); float w=sqrt(max(1.-r2,0.)), lk=0.; vec3 c=vec3(0); vec4 m=texelFetch(b1,at,0);
-  if(m.a>0.){ vec4 A=texelFetch(b0,at,0); c=A.rgb;
+  if(m.a>0.){ vec4 A=texelFetch(b0,at,0); c=mix(A.rgb,vec3(.30,.52,.72),.18);
     if(A.a<1.){ vec4 z=texelFetch(b2,at,0),l=texelFetch(b3,at,0); float km=6371./R;
       if(z.a>.5){ vec4 q=texelFetch(b4,at,0)*255.; vec2 u=vec2(q.x*256.+q.y,q.z*256.+q.w)/65535.; c=mix(c,ramp(min(m.r*255./6.,k0)/38.),m.g*l0);
         int y0=int(floor(yf)),y1=min(y0+1,47); float s=(mix(fld(u,y0),fld(u,y1),fract(yf))*255.-128.)*2.5; lk=smoothstep(-km*.9-3.,km*.9+3.,s); c=mix(c,vec3(1),lk); }
       c=mix(c,l.rgb,l.a*(S.z*(1.-z.r-z.g-z.b)+S.x*z.r+S.y*z.g+S.w*z.b)); c*=1.-m.b*.28; }
-    c=mix(c,vec3(.665,.688,.712),A.a)*m.a; lk*=1.-A.a; }
-  float lit=.74+.26*smoothstep(0.,.75,w); c*=mix(lit,1.,lk*.8); c+=vec3(.045,.06,.08)*pow(1.-w,3.); o=vec4(c*edge,1);
+    c=mix(c,vec3(.835,.845,.85),A.a); lk*=1.-A.a; }
+  float a=edge*m.a; o=vec4(c*a,a);
 }`;
   let U = {};
   let PB,
@@ -267,7 +282,7 @@ void main(){
   };
   // ---------- lines ----------
   const LV = 6,
-    lvl = (z) => Math.max(0, Math.min(LV, Math.round(((z - 0.645) / 0.255) * LV)));
+    lvl = (z) => (z >= 0.74 ? LV : 0); // nothing past the edge of the disc
   const pieces = (pts, meta) => {
     const o = [];
     let c = [],
@@ -318,32 +333,106 @@ void main(){
     paths = lanes.map((l) => [l, mk(l)]);
     bpath = [...Array(LV + 1)].map(() => new Path2D());
     for (const b of borders) bpath[b.k].addPath(mk(b));
-    chips();
+    facts();
   };
-  // ---------- chips on the map ----------
-  const CH = {
-      cR: [[112, 66.2], [118, 74.6], 0, -0.5],
-      cC: [[-120.5, 65.4], [-122, 70.4], -1, -0.5],
-      cA: [[52, 57.5], null, -0.5, -0.5],
-    },
-    CHp = {
-      cR: [[100, 58], [118, 74.6], 0, -0.3],
-      cC: [[-100, 52], [-122, 70.4], -0.5, -0.1],
-      cA: [[60, 60], null, -0.5, 0],
-    };
-  const chips = () => {
-    for (const [id, [a, b, ax, ay]] of Object.entries(wide() ? CH : CHp)) {
-      const pt = (wide() ? CH : CHp)[id][4];
+  // ---------- the notes beside the globe ----------
+  // the place each arrow starts from: longitude and latitude. Russia and Canada move to the nearest point on their route
+  const SPOT = { cI: [-128, 80], cC: [-108, 69.5], cR: [80, 72.5] },
+    ROW = { cI: 0.385, cC: 0.635, cR: 0.075, cA: 0.49 }, // how far down the screen each note starts
+    BEND = { cI: -0.12, cC: 0.14, cR: -0.2 }, // how much each arrow curves: minus is up
+    // staggered on purpose: how far each note stands off the globe (on a 1440 wide screen), and how wide it runs
+    OUT = { cI: 84, cC: 6, cR: 22, cA: 104 },
+    WIDE = { cI: 225, cC: 195, cR: 250, cA: 170 },
+    HUG = 110; // how far a note reaches in under the curve of the globe
+  // the disc is a circle of its own, with a margin round it. This is its left or right edge at a given height
+  const lit = () => [cx - 0.147 * R, cy - 0.1 * R, 0.67 * R + 26];
+  const edgeAt = (y, side, out = 0) => {
+    const [x0, y0, r0] = lit(),
+      r = r0 + out;
+    return x0 + side * Math.sqrt(Math.max(0, r * r - (y - y0) ** 2));
+  };
+  const facts = () => {
+    if (!wide()) return;
+    const [x0, y0, r0] = lit();
+    for (const id of ['cI', 'cC', 'cR', 'cA']) {
       const e = $('#' + id),
-        [x, y] = scr(ll(...a)),
-        w = e.offsetWidth,
-        h = e.offsetHeight,
-        X = Math.max(8, Math.min(W - w - 8, x + ax * w)),
-        pb = $('.panel').getBoundingClientRect(),
-        Y0 = y + ay * h,
-        Y = wide() && X < pb.right + 8 && Y0 + h > pb.top - 8 ? pb.top - 8 - h : Y0;
-      e.style.transform = `translate(${Math.round(X)}px,${Math.round(Y)}px)`;
-      e._box = [X, Y, w, h, pt && scr(pt)];
+        side = id === 'cI' || id === 'cC' ? -1 : 1,
+        fs = parseFloat(getComputedStyle(e).fontSize),
+        // on short screens the ice note moves up, and Canada's always stays clear of the timeline
+        y = Math.round(
+          id === 'cC'
+            ? Math.min(
+                H * ROW.cC,
+                $('.panel').getBoundingClientRect().top - $('#nC').offsetHeight - fs * 4.4 - 12,
+              )
+            : H * (id === 'cI' && H < 720 ? 0.345 : ROW[id]),
+        ),
+        wide1 = WIDE[id] * Math.max(1, W / 1440),
+        out = OUT[id] * Math.min(1.25, W / 1440),
+        r = r0 + out,
+        near = edgeAt(y + 50, side, out),
+        x = Math.round(side < 0 ? Math.max(28, near - wide1) : near - HUG),
+        w = side < 0 ? near + HUG - x : Math.min(W - 28 - x, wide1 + HUG);
+      e.style.transform = `translate(${x}px,${y}px)`;
+      e.style.width = w + 'px';
+      const hug = e.querySelector('.edge');
+      hug.style.width = Math.min(w, 2 * HUG) + 'px';
+      const fx = side < 0 ? x + w - Math.min(w, 2 * HUG) : x;
+      hug.style.shapeOutside = `circle(${r}px at ${x0 - fx}px ${y0 - y}px)`;
+      // the tip stops just short of the number
+      const h = $('#n' + id[1]).offsetHeight,
+        ends = [edgeAt(y, side, out), edgeAt(y + h, side, out)];
+      e._tip = [(side < 0 ? Math.min(...ends) + 14 : Math.max(...ends) - 14), y + h / 2];
+    }
+    dirty = true;
+  };
+  // hand-drawn arrows from the map to its notes: one curve, thin at the start and thicker towards the tip
+  const pointers = () => {
+    for (const id of ['cI', 'cC', 'cR']) {
+      const e = $('#' + id);
+      if (!e._tip) continue;
+      const [ax, ay] = scr(SPOT[id].route || ll(...SPOT[id])),
+        [bx, by] = e._tip,
+        dx = bx - ax,
+        dy = by - ay,
+        len = Math.hypot(dx, dy),
+        qx = (ax + bx) / 2,
+        qy = (ay + by) / 2 + len * BEND[id] * 2,
+        P = (t) => [
+          (1 - t) ** 2 * ax + 2 * t * (1 - t) * qx + t * t * bx,
+          (1 - t) ** 2 * ay + 2 * t * (1 - t) * qy + t * t * by,
+        ],
+        aim = Math.atan2(by - qy, bx - qx),
+        n = 40,
+        L = [],
+        Rt = [];
+      for (let i = 0; i <= n; i++) {
+        const t = i / n,
+          [x, y] = P(t),
+          [u, v] = [2 * (1 - t) * (qx - ax) + 2 * t * (bx - qx), 2 * (1 - t) * (qy - ay) + 2 * t * (by - qy)],
+          m = Math.hypot(u, v),
+          h = 0.5 + 1 * t;
+        L.push([x - (v / m) * h, y + (u / m) * h]);
+        Rt.unshift([x + (v / m) * h, y - (u / m) * h]);
+      }
+      T.fillStyle = '#141413';
+      T.beginPath();
+      [...L, ...Rt].forEach((q, i) => T[i ? 'lineTo' : 'moveTo'](...q));
+      T.fill();
+      T.lineCap = T.lineJoin = 'round';
+      T.lineWidth = 2.6;
+      T.strokeStyle = '#141413';
+      T.beginPath();
+      for (const [a, l] of [
+        [0.62, 15],
+        [-0.5, 16],
+      ]) {
+        const [x, y] = [bx - l * Math.cos(aim + a), by - l * Math.sin(aim + a)],
+          [mx, my] = [bx - l * 0.5 * Math.cos(aim + a * 0.75), by - l * 0.5 * Math.sin(aim + a * 0.75)];
+        T.moveTo(x, y);
+        T.quadraticCurveTo(mx, my, bx, by);
+      }
+      T.stroke();
     }
   };
   // ---------- state ----------
@@ -458,30 +547,11 @@ void main(){
     lines(T, (l) => l.m, [sA, sR, sC, sO]);
     T.lineCap = 'butt';
     T.globalAlpha = 1;
-    for (const id of ['cR', 'cC']) {
-      const [X, Y, w, h, b] = $('#' + id)._box;
-      if (!b) continue;
-      const sx = Math.max(X + 14, Math.min(X + w - 14, b[0])),
-        sy = b[1] > Y + h ? Y + h : b[1] < Y ? Y : Y + h / 2;
-      T.strokeStyle = '#151514';
-      T.lineWidth = 2;
-      T.beginPath();
-      T.moveTo(sx, sy);
-      T.lineTo(...b);
-      T.stroke();
-      T.fillStyle = '#151514';
-      T.beginPath();
-      T.arc(b[0], b[1], 4.5, 0, 7);
-      T.fill();
-      T.fillStyle = '#fff';
-      T.beginPath();
-      T.arc(b[0], b[1], 2.2, 0, 7);
-      T.fill();
-    }
+    if (wide()) pointers();
   };
   const loop = (t) => {
     if (D && cur !== yr) {
-      const p = Math.min(1, (t - t0) / dur),
+      const p = Math.max(0, Math.min(1, (t - t0) / dur)),
         e = long ? p : p < 0.5 ? 2 * p * p : 1 - (2 - 2 * p) ** 2 / 2;
       cur = p >= 1 ? yr : from + (yr - from) * e;
       dirty = true;
@@ -501,15 +571,15 @@ void main(){
   };
   // ---------- words ----------
   const ERA = [
-    [1979, 'In the 1980s ice filled the Arctic. Ships followed <em>icebreakers</em>'],
-    [1992, 'The Soviet Union fell, and cargo dropped by <em>three quarters</em>'],
-    [2008, 'Since 2008 the way past Russia has opened <em>every September</em>'],
+    [1979, 'In the 1980s ice filled the Arctic. Ships followed <em>icebreakers</em>.'],
+    [1992, 'The Soviet Union fell, and cargo dropped by <em>three quarters</em>.'],
+    [2008, 'Since 2008 the way past Russia has opened <em>every September</em>.'],
     [
       2018,
       () =>
         shown === 2026
-          ? "Now Russia's route carries <em>six times</em> its Soviet peak"
-          : `By ${shown} Russia's route carried <em>${(D.rows[shown - 1979][2] / D.rows[8][2]).toFixed(1)} times</em> its Soviet peak`,
+          ? "Now Russia's route carries <em>six times</em> its Soviet peak."
+          : `By ${shown} Russia's route carried <em>${(D.rows[shown - 1979][2] / D.rows[8][2]).toFixed(1)} times</em> its Soviet peak.`,
     ],
   ];
   const thumbs = () => {
@@ -528,7 +598,7 @@ void main(){
       r = D.rows[y - 1979],
       q = quick ? 1 : 0;
     setNum($('#yr'), y, { plain: 1, q });
-    setNum($('#vI'), r[1], { dec: 1, q });
+    for (const n of ['vI', 'nI']) setNum($('#' + n), r[1], { dec: 1, q });
     const plus = y === 2026 ? '+' : '',
       co = r[8] ?? D.rows[45][8],
       cd = co && co < 1 ? 2 : co ? 1 : 0,
@@ -536,39 +606,43 @@ void main(){
     const put = (n, v, o) => {
       const e = $('#' + n);
       if (v == null) {
-        e.textContent = n[0] === 'v' ? '–' : 'No figure';
+        e.textContent = '–';
         e._v = null;
       } else {
-        if (/^(–|No figure)$/.test(e.textContent)) e.textContent = '';
+        if (e.textContent === '–') e.textContent = '';
         setNum(e, v, { ...o, q });
       }
-      if (n[0] === 'n') e.parentNode.querySelector('small').style.display = v == null ? 'none' : '';
     };
     for (const n of ['vR', 'nR']) put(n, r[2], { dec: y === 2026 ? 0 : 1, suf: plus });
     for (const n of ['vC', 'nC']) put(n, co, { dec: cd, pre: est ? '~' : '' });
-    const x = r[3] ?? D.rows[46][3],
-      tx = (id, t) => {
-        $(id).textContent = t;
-        $(id).style.display = t && wide() ? '' : 'none';
-      };
-    $('#tR').textContent = 'cargo past Russia';
-    tx('#xR', r[5] ? `${r[5]} full crossings` : '');
-    $('#tC').textContent = y > 2024 ? 'ore from Canada in 2024' : 'ore from Canada';
-    tx('#xC', `${x} full crossing${x === 1 ? '' : 's'}${y === 2026 ? ' in 2025' : ''}`);
     const av = r[4] ?? (y === 2026 ? D.rows[46][4] : null);
     $('#cA').style.opacity = av ? 1 : 0;
     if (av) {
       setNum($('#nA'), av, { q });
-      $('#tA').textContent = y === 2026 ? 'entered the Arctic in 2025' : 'entered the Arctic';
     }
-    for (const [id, v] of [
-      ['wR', r[6]],
-      ['wC', r[7]],
-    ]) {
-      $('#' + id).textContent = v ? 'Open way in September' : 'Ice in the way in September';
-      $('#' + id).classList.toggle('y', !!v);
-    }
-    chips();
+    // the notes: a short sentence that carries on from each number
+    const less = Math.round((1 - r[1] / D.rows[0][1]) * 100),
+      so = y === 2026 ? ' so far' : '';
+    $('#pI').innerHTML =
+      'million km² of <strong>sea ice</strong> in September' +
+      (y === 1979
+        ? ', the first year of this&nbsp;record.'
+        : less > 0
+          ? `, ${less}% less than in&nbsp;1979.`
+          : less < 0
+            ? `, ${-less}% more than in&nbsp;1979.`
+            : ', the same as in&nbsp;1979.');
+    $('#pR').innerHTML =
+      r[2] == null
+        ? 'No figure was found for cargo past <strong>Russia</strong> this&nbsp;year.'
+        : `million tonnes of <strong>cargo past Russia</strong>${so}.`;
+    $('#pC').innerHTML = !co
+      ? 'No mine in Arctic <strong>Canada</strong> shipped ore this&nbsp;year.'
+      : `million tonnes of ore from Arctic <strong>Canada</strong>${y > 2024 ? ' in 2024, the latest&nbsp;figure' : est ? ', an&nbsp;estimate' : ''}.`;
+    $('#pA').innerHTML =
+      '<strong>ships</strong> entered the Arctic' +
+      (y === 2013 ? ', the first year they were counted.' : ` in ${y === 2026 ? 2025 : y}, up from ${D.rows[34][4].toLocaleString('en')} in&nbsp;2013.`);
+    facts();
     const s = $('#ch');
     s.setAttribute('aria-valuenow', y);
     s.setAttribute(
@@ -604,9 +678,9 @@ void main(){
       S = [
         [0, 18, 140, 196],
         [0.3, 70, 178, 220],
-        [0.65, 140, 212, 236],
-        [0.93, 205, 236, 246],
-        [1, 255, 255, 255],
+        [0.65, 120, 198, 228],
+        [0.93, 160, 216, 238],
+        [1, 160, 216, 238],
       ];
     let i = 1;
     while (i < 4 && t > S[i][0]) i++;
@@ -622,9 +696,9 @@ void main(){
         const y = +g.dataset.y,
           s = y === shown,
           [bg, i, b, c] = g.children;
-        bg.setAttribute('fill', s ? 'rgba(255,255,255,.16)' : 'transparent');
+        bg.setAttribute('fill', s ? 'rgba(20,20,19,.1)' : 'transparent');
         i.setAttribute('fill', iceC(y));
-        b.setAttribute('fill', b.dataset.n ? 'rgba(255,255,255,.12)' : '#F07A1E');
+        b.setAttribute('fill', b.dataset.n ? 'rgba(20,20,19,.15)' : '#F07A1E');
         c.setAttribute('fill', '#FF3D62');
         for (const e of [i, b, c]) e.setAttribute('opacity', y <= shown ? 1 : 0.28);
       });
@@ -747,23 +821,22 @@ void main(){
         ),
       );
     D = data;
-    for (const C of [CH, CHp])
-      for (const [id, z] of [
-        ['cR', 1],
-        ['cC', 2],
-      ]) {
-        const a = ll(...C[id][1]);
-        let b = 9;
-        for (const l of lanes)
-          if (l.z === z && l.m > 0.9)
-            for (const v of l.p) {
-              const d = Math.hypot(v[0] - a[0], v[1] - a[1], v[2] - a[2]);
-              if (d < b) {
-                b = d;
-                C[id][3 + 1] = v;
-              }
+    for (const [id, z] of [
+      ['cR', 1],
+      ['cC', 2],
+    ]) {
+      const a = ll(...SPOT[id]);
+      let b = 9;
+      for (const l of lanes)
+        if (l.z === z && l.m > 0.9)
+          for (const v of l.p) {
+            const d = Math.hypot(v[0] - a[0], v[1] - a[1], v[2] - a[2]);
+            if (d < b) {
+              b = d;
+              SPOT[id].route = v;
             }
-      }
+          }
+    }
     chart();
     size();
     words(1);
@@ -771,7 +844,7 @@ void main(){
     document.fonts &&
       document.fonts.ready.then(() => {
         thumbs();
-        chips();
+        facts();
         dirty = true;
       });
     document.body.dataset.ready = 1;

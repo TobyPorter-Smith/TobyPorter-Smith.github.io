@@ -127,7 +127,13 @@
 
   let C, corners, hex, shops, cx, cy, uArr;
   const wide = () => innerWidth > 860;
-  const pad = () => (wide() ? { top: 100, bottom: 60, left: 40, right: 420 } : 20);
+  // room for the title and notes on the left, and a note on the right
+  const pad = () =>
+    !wide()
+      ? { top: 225, bottom: 215, left: 20, right: 20 }
+      : innerWidth > 1240
+        ? { top: 84, bottom: 50, left: innerWidth * 0.23, right: innerWidth * 0.174 }
+        : { top: 84, bottom: 60, left: 280, right: 200 };
   const map = new maplibregl.Map({
     container: 'map',
     attributionControl: false,
@@ -146,10 +152,9 @@
     style: {
       version: 8,
       sources: {},
-      layers: [{ id: 'bg', type: 'background', paint: { 'background-color': '#cddfeb' } }],
+      layers: [], // no background: the page shows through where there is no land
     },
   });
-  map.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
   map.addControl(
     new maplibregl.AttributionControl({
       compact: true,
@@ -196,10 +201,9 @@
       t.style.transition = '';
     }
   };
-  const slideAll = () => {
+  const slideAll = (first) => {
     slide($('chips'), 'button[aria-pressed=true]');
-    slide($('gth'), 'button[aria-pressed=true]');
-    slide($('ctab'), '.crow[aria-pressed=true]');
+    if (!$('settings').hidden) slide($('gth'), 'button[aria-pressed=true]', first === true);
   };
   addEventListener('resize', slideAll);
   document.fonts && document.fonts.ready.then(() => slideAll());
@@ -208,14 +212,19 @@
       .querySelectorAll('#chips button')
       .forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.iso === st.scope)));
     document
-      .querySelectorAll('#ctab .crow')
-      .forEach((r) => r.setAttribute('aria-pressed', String(r.dataset.iso === st.scope)));
-    document
       .querySelectorAll('#gth button')
       .forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.g === st.G)));
     slideAll();
     const s = st.scope,
       op = ['case', ['any', ['==', s, 'ALL'], ['==', ['get', 'iso'], s]], 1, 0.25];
+    if (map.getLayer('lakes')) {
+      map.setPaintProperty('land', 'fill-opacity', s === 'ALL' ? 1 : 0.4);
+      map.setPaintProperty('africa', 'line-opacity', s === 'ALL' ? 0.6 : 0.18);
+      map.setPaintProperty('lakes', 'fill-opacity', s === 'ALL' ? 1 : 0.45);
+      ISOS.forEach((i) =>
+        map.setPaintProperty('rel_' + i, 'raster-opacity', s === 'ALL' || s === i ? 1 : 0.25),
+      );
+    }
     if (map.getLayer('reachfill')) {
       map.setPaintProperty('reachfill', 'fill-opacity', ['*', 0.24, op]);
       map.setPaintProperty('reach', 'line-opacity', ['*', 0.75, op]);
@@ -260,16 +269,124 @@
       );
     }
   };
+  // Settings and Layers have no box behind them, so when the open one would sit on top of the
+  // chosen country, the country moves over to the free space. Otherwise it stays centred
+  let movedByHand = false;
   const fly = () => {
-    const b = st.scope === 'ALL' ? [-18.5, -19, 42.5, 17.5] : C[st.scope].bbox;
-    map.fitBounds(
-      [
+    const b = st.scope === 'ALL' ? [-18.5, -19, 42.5, 17.5] : C[st.scope].bbox,
+      box = [
         [b[0], b[1]],
         [b[2], b[3]],
       ],
-      { padding: pad(), duration: 900 },
-    );
+      p = pad(),
+      card = document.querySelector('.card:not([hidden])');
+    if (card && wide()) {
+      const z = map.cameraForBounds(box, { padding: p }).zoom,
+        half = ((b[2] - b[0]) / 360) * 512 * 2 ** z * 0.5,
+        room = card.offsetWidth + 60;
+      if ((p.left + innerWidth - p.right) / 2 + half > innerWidth - room) p.right = room;
+    } else if (card) {
+      p.top = card.offsetTop + card.offsetHeight + 16;
+      p.bottom = 120;
+    }
+    movedByHand = false;
+    map.fitBounds(box, { padding: p, duration: 900 });
   };
+  const byHand = () => (movedByHand = true);
+  map.on('dragstart', byHand);
+  ['wheel', 'dblclick', 'touchmove'].forEach((ev) =>
+    map.getCanvasContainer().addEventListener(ev, byHand, { passive: true }),
+  );
+
+  // ---------- hand-drawn arrows from the map to its notes ----------
+  const spots = { fUn: [], fCov: [], fNew: [] },
+    aim = {};
+  // where the notes sit, as a share of the screen from its left and top. They are staggered on purpose,
+  // and each country has its own set to suit its shape
+  const PLACE = {
+    ALL: { fUn: [0.028, 0.44], fCov: [0.215, 0.615], fNew: [0.835, 0.555] },
+    KEN: { fUn: [0.065, 0.41], fCov: [0.155, 0.655], fNew: [0.835, 0.52] },
+    ZMB: { fUn: [0.085, 0.405], fCov: [0.03, 0.665], fNew: [0.825, 0.62] },
+    BEN: { fUn: [0.105, 0.42], fCov: [0.225, 0.66], fNew: [0.7, 0.34] },
+    SEN: { fUn: [0.03, 0.42], fCov: [0.095, 0.665], fNew: [0.845, 0.6] },
+  };
+  const placeNotes = () => {
+    for (const [id, [x, y]] of Object.entries(PLACE[st.scope])) {
+      const e = $(id).parentNode;
+      e.style.left = Math.min(x * innerWidth, innerWidth - 24 - e.offsetWidth) + 'px';
+      // never over the key
+      const key = document.querySelector('.legend').getBoundingClientRect(),
+        low = x * innerWidth < key.right ? key.top - e.offsetHeight - 12 : innerHeight;
+      e.style.top = Math.min(y * innerHeight, low) + 'px';
+    }
+  };
+  const tipOf = (id) => {
+    const b = $(id),
+      r = b.getBoundingClientRect(),
+      flow = b.querySelector('number-flow'),
+      w = flow ? flow.getBoundingClientRect().width : r.width;
+    return id === 'fNew' ? [r.left - 14, r.top + r.height / 2] : [r.left + w + 14, r.top + r.height / 2];
+  };
+  // each arrow starts from the nearest good example to its note
+  const aimArrows = () => {
+    placeNotes();
+    for (const id in spots) {
+      const [x, y] = tipOf(id);
+      let best = Infinity;
+      aim[id] = null;
+      for (const ll of spots[id]) {
+        const p = map.project(ll),
+          d = Math.hypot(p.x - x, p.y - y);
+        if (d < best && p.x > 0 && p.y > 0 && p.x < innerWidth && p.y < innerHeight) {
+          best = d;
+          aim[id] = ll;
+        }
+      }
+    }
+    drawArrows();
+  };
+  // one curve, thin at the start and thicker towards the tip
+  const drawArrows = () => {
+    let out = '';
+    for (const id in aim) {
+      if (!aim[id] || !wide() || getComputedStyle($(id)).visibility === 'hidden') continue;
+      const a = map.project(aim[id]),
+        [bx, by] = tipOf(id),
+        side = id === 'fNew' ? 1 : -1,
+        dx = bx - a.x,
+        dy = by - a.y,
+        len = Math.hypot(dx, dy);
+      if (dx * side < 8 || len < 45 || a.y < 0 || a.y > innerHeight) continue; // too close, or off the screen
+      const qx = a.x + dx * 0.55,
+        qy = (a.y + by) / 2 - len * (id === 'fCov' ? -0.16 : 0.2),
+        gap = id === 'fNew' ? 18 / (Math.hypot(qx - a.x, qy - a.y) || 1) : 0,
+        L = [],
+        Rt = [];
+      // leave the numbered dot of a new shop clear
+      a.x += (qx - a.x) * gap;
+      a.y += (qy - a.y) * gap;
+      for (let i = 0; i <= 30; i++) {
+        const t = i / 30,
+          x = (1 - t) ** 2 * a.x + 2 * t * (1 - t) * qx + t * t * bx,
+          y = (1 - t) ** 2 * a.y + 2 * t * (1 - t) * qy + t * t * by,
+          u = 2 * (1 - t) * (qx - a.x) + 2 * t * (bx - qx),
+          v = 2 * (1 - t) * (qy - a.y) + 2 * t * (by - qy),
+          m = Math.hypot(u, v) || 1,
+          h = 0.5 + t;
+        L.push(`${(x - (v / m) * h).toFixed(1)},${(y + (u / m) * h).toFixed(1)}`);
+        Rt.unshift(`${(x + (v / m) * h).toFixed(1)},${(y - (u / m) * h).toFixed(1)}`);
+      }
+      const w = Math.atan2(by - qy, bx - qx),
+        at = (l, k) => `${(bx - l * Math.cos(w + k)).toFixed(1)},${(by - l * Math.sin(w + k)).toFixed(1)}`;
+      out +=
+        `<path d="M${L.join('L')}L${Rt.join('L')}Z"/>` +
+        `<path class="tip" d="M${at(15, 0.62)}Q${at(7.5, 0.46)} ${bx.toFixed(1)},${by.toFixed(1)}Q${at(8, -0.38)} ${at(16, -0.5)}"/>`;
+    }
+    $('arrows').innerHTML = out;
+  };
+  map.on('move', () => drawArrows());
+  map.on('moveend', () => aimArrows());
+  addEventListener('resize', () => aimArrows());
 
   const recompute = () => {
     const G = st.G,
@@ -356,11 +473,24 @@
     tween($('fUn'), unT);
     tween($('fCov'), offT ? (100 * (offT - unT)) / offT : 0, 'pct');
     tween($('fNew'), st.N ? gainT : 0, 'gain');
-    $('hTxt').textContent =
-      st.scope === 'ALL'
-        ? 'people off‑grid and out of reach'
-        : 'off‑grid and out of reach in ' + C[st.scope].name;
-    tween($('hNum'), unT);
+    $('sG').textContent = G + ' km';
+    $('sWhere').textContent = st.scope === 'ALL' ? 'the four countries' : C[st.scope].name;
+    $('pUn').innerHTML = `of them have <strong>no shop</strong> within ${R}&nbsp;km.`;
+    $('pCov').innerHTML = `of them have a <strong>shop within&nbsp;reach</strong>.`;
+    $('pNew').innerHTML = st.N
+      ? `people within reach if <strong>${st.N} new shop${st.N === 1 ? '' : 's'}</strong> opened.`
+      : 'Add <strong>new shops</strong> in Settings to see who they would reach.';
+    $('story').hidden = $('notes').hidden = false;
+    // where each arrow can start: the emptiest areas, the shops, and the suggested sites
+    const worst = [];
+    for (let i = 0; i < n; i++) if (un[i] > 0 && inScope(i)) worst.push(i);
+    worst.sort((a, b) => un[b] - un[a]);
+    spots.fUn = worst.slice(0, 60).map((i) => [f[i].properties.lon, f[i].properties.lat]);
+    spots.fCov = shops.features
+      .filter((s) => s.properties.iso === (st.scope === 'ALL' ? 'BEN' : st.scope)) // Benin, so the arrows don't bunch up
+      .map((s) => s.geometry.coordinates);
+    spots.fNew = sites.map((s) => s.ll);
+    aimArrows();
     const ol = $('sites');
     while (ol.children.length < sites.length) {
       const li = document.createElement('li');
@@ -374,24 +504,6 @@
       li.querySelector('small').textContent =
         s.region === C[s.iso].name ? C[s.iso].name : s.region + ', ' + C[s.iso].name;
       tween(li.querySelector('b'), s.gain, 'gain');
-    });
-    if (!$('ctab').querySelector('.crow')) {
-      $('ctab').innerHTML = ISOS.map(
-        (i) =>
-          `<button type="button" class="crow" data-iso="${i}"><span class="nm">${esc(C[i].name)}</span><span class="bar"><i style="width:0%"></i></span><span class="v">0%</span></button>`,
-      ).join('');
-      document
-        .querySelectorAll('#ctab .crow')
-        .forEach((r) =>
-          r.addEventListener('click', () =>
-            setScope(st.scope === r.dataset.iso ? 'ALL' : r.dataset.iso),
-          ),
-        );
-    }
-    document.querySelectorAll('#ctab .crow').forEach((r) => {
-      const po = (100 * off[r.dataset.iso]) / C[r.dataset.iso].total_pop;
-      r.querySelector('.bar i').style.width = po.toFixed(1) + '%';
-      tween(r.querySelector('.v'), po, 'pct');
     });
     if (window.__lastR !== R || window.__lastU !== !!unionFn) {
       window.__lastR = R;
@@ -457,14 +569,6 @@
     paintRange($('reach'));
     paintRange($('nsite'));
     const tip = (id, t) => ($(id).dataset.tip = t);
-    tip('iOff', `People living more than ${G} km from a power line.`);
-    tip('iUn', `Off-grid people with no Solar Panda shop within ${R} km.`);
-    tip('iCov', `Share of off-grid people with a shop within ${R} km.`);
-    tip('iNew', 'Off-grid people the suggested new shops would bring within reach.');
-    tip(
-      'iShare',
-      `Percent of each country's people more than ${G} km from a power line. Tap a country to focus on it.`,
-    );
     tip('iG', 'How far from the nearest power line someone must live to count as off-grid.');
     tip('iR', 'How far people travel to reach a shop, measured in a straight line.');
     const nd = (st.scope === 'ALL' ? ISOS : [st.scope]).reduce((a, i) => a + C[i].n_dots, 0);
@@ -476,7 +580,7 @@
     setScopeUI();
   };
   const fitTip = (b) => {
-    const P = (b.closest('.panel') || document.body).getBoundingClientRect(),
+    const P = (b.closest('.card') || document.body).getBoundingClientRect(),
       r = b.getBoundingClientRect(),
       w = Math.min(220, innerWidth - 48);
     b.style.setProperty('--dx', Math.min(0, P.right - 12 - (r.left - 10 + w)) + 'px');
@@ -500,14 +604,31 @@
       );
     }
   });
+  // Settings and Layers: one card open at a time. Press the button again, or Escape, to close
+  const tools = [...document.querySelectorAll('.tool')];
+  const openCard = (btn) => {
+    tools.forEach((t) => {
+      const on = t === btn && t.getAttribute('aria-expanded') !== 'true';
+      t.setAttribute('aria-expanded', String(on));
+      $(t.getAttribute('aria-controls')).hidden = !on;
+    });
+    slideAll(true);
+    drawArrows();
+    // leave the view alone if someone has already moved the map themselves
+    if (C && !movedByHand) fly();
+  };
+  tools.forEach((t) => t.addEventListener('click', () => openCard(t)));
+  document.addEventListener('keydown', (e) => {
+    const open = tools.find((t) => t.getAttribute('aria-expanded') === 'true');
+    if (e.key !== 'Escape' || !open) return;
+    openCard(null);
+    open.focus();
+  });
   const setScope = (s) => {
     st.scope = s;
     document
       .querySelectorAll('#chips button')
       .forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.iso === s)));
-    document
-      .querySelectorAll('#ctab .crow')
-      .forEach((r) => r.setAttribute('aria-pressed', String(r.dataset.iso === s)));
     slideAll();
     fly();
     requestAnimationFrame(() => {
@@ -625,16 +746,19 @@
       cy[i] = p.lat * 110.57;
     });
     const box = (c) => [c[0], c[1], c[2], c[3]];
-    map.addSource('afr_relief', {
-      type: 'image',
-      url: img('relief_AFR.webp'),
-      coordinates: box(corners.AFR),
+    // Africa as a flat cut-out. The four countries sit on top of it in relief
+    map.addSource('africa', {
+      type: 'geojson',
+      data: d['africa.geojson'],
+      buffer: 16,
+      tolerance: 0.6,
+      maxzoom: 8,
     });
     map.addLayer({
-      id: 'afr_relief',
-      type: 'raster',
-      source: 'afr_relief',
-      paint: { 'raster-opacity': 0.9, 'raster-fade-duration': 0 },
+      id: 'land',
+      type: 'fill',
+      source: 'africa',
+      paint: { 'fill-color': '#d5d8d9' },
     });
     ISOS.forEach((i) => {
       map.addSource('rel_' + i, {
@@ -653,13 +777,6 @@
           'raster-brightness-min': 0.12,
         },
       });
-    });
-    map.addSource('africa', {
-      type: 'geojson',
-      data: d['africa.geojson'],
-      buffer: 16,
-      tolerance: 0.6,
-      maxzoom: 8,
     });
     map.addLayer({
       id: 'africa',
@@ -907,6 +1024,12 @@
       paint: { 'circle-radius': 13, 'circle-color': '#ffffff', 'circle-opacity': 0.01 },
     });
     $('status').textContent = '';
+    // data credits start folded behind their "i" button
+    const credit = document.querySelector('.maplibregl-ctrl-attrib');
+    if (credit) {
+      credit.classList.remove('maplibregl-compact-show');
+      credit.removeAttribute('open');
+    }
     await Promise.race([
       Promise.all([nfReady, turfReady]),
       new Promise((r) => setTimeout(r, 1500)),
@@ -958,7 +1081,7 @@
       for (let i = 0; i < 4; i++) {
         rects += `<rect x="${(i * seg).toFixed(1)}" y="${i % 2 ? top + H / 2 : top}" width="${seg.toFixed(1)}" height="${H / 2}" fill="#141412"/><rect x="${(i * seg).toFixed(1)}" y="${i % 2 ? top : top + H / 2}" width="${seg.toFixed(1)}" height="${H / 2}" fill="#fff"/>`;
       }
-      for (let i = 0; i <= 4; i++)
+      for (let i = 0; i <= 4; i += wide() ? 1 : 2)
         ticks += `<text x="${(i * seg).toFixed(1)}" y="${top - 5}" text-anchor="middle">${val(i)}</text>`;
       const SW = W + String(val(4)).length * 3.4 + 32;
       el.innerHTML = `<svg width="${(SW + 8).toFixed(0)}" height="${top + H + 2}" viewBox="-8 0 ${(SW + 8).toFixed(0)} ${top + H + 2}">${rects}<rect x="0" y="${top}" width="${W.toFixed(1)}" height="${H}" fill="none" stroke="#141412" stroke-width="1.2"/>${ticks}<text x="${(W + String(val(4)).length * 3.4 + 6).toFixed(1)}" y="${top - 5}" text-anchor="start">${unitKm ? 'km' : 'm'}</text></svg>`;
@@ -1020,7 +1143,7 @@
     vis('lDots', ['dots']);
     vis('lGrid', ['grid', 'gridmod', 'gridd']);
     vis('lShop', ['shops', 'reach', 'reachfill']);
-    vis('lRel', ['afr_relief', ...ISOS.map((i) => 'rel_' + i)]);
+    vis('lRel', ISOS.map((i) => 'rel_' + i));
     $('lDots').addEventListener('change', (e) => {
       if (e.target.checked) loadDots();
     });
@@ -1042,7 +1165,7 @@
         pop
           .setLngLat(e.lngLat)
           .setHTML(
-            `<b>${esc(p.area)}</b>, ${esc(C[p.iso].name)}<br>${fmt(+p.pop)} people, ${fmt(+p['o' + st.G] || 0)} off-grid<br>Nearest shop ${(+p.dshop).toFixed(0)} km<br><b style="color:#E8455F">${fmt(uArr[e.features[0].id] || 0)} out of reach</b>`,
+            `<b>${esc(p.area)}</b>, ${esc(C[p.iso].name)}<br>${fmt(+p.pop)} people, ${fmt(+p['o' + st.G] || 0)} off-grid<br>Nearest shop ${(+p.dshop).toFixed(0)} km<br><b style="color:#b3263e">${fmt(uArr[e.features[0].id] || 0)} out of reach</b>`,
           )
           .addTo(map);
       });
@@ -1065,7 +1188,7 @@
       new maplibregl.Popup({ maxWidth: '240px' })
         .setLngLat(e.lngLat)
         .setHTML(
-          `<b>New shop ${p.n}</b><br>${esc(p.area)}, ${esc(p.country)}<br><b style="color:#F2782D">+${fmt(+p.gain)} people</b>`,
+          `<b>New shop ${p.n}</b><br>${esc(p.area)}, ${esc(p.country)}<br><b style="color:#c4500a">+${fmt(+p.gain)} people</b>`,
         )
         .addTo(map);
     });

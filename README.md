@@ -1,6 +1,6 @@
-# Toby Porter-Smith: maps and research
+# Toby Porter-Smith: maps
 
-My portfolio website. Interactive maps and research on energy, resources and political risk.
+My portfolio website. Interactive maps of energy, resources and political risk.
 
 ![Solar Panda’s reach in four African countries](assets/images/solar-panda-reach.jpg)
 
@@ -11,17 +11,10 @@ My portfolio website. Interactive maps and research on energy, resources and pol
 | [Solar Panda’s reach in four African countries](maps/interactive/solar-panda-reach/index.html) | R, MapLibre |
 | [Arctic ice and shipping](maps/interactive/arctic-shipping/index.html) | Python |
 
-## Research
-
-| Paper | Method |
-|---|---|
-| [How certain is uranium demand?](research/uranium-demand.html) | Monte Carlo simulation |
-
 ## How the site is organised
 
 ```
 index.html            Maps (home page)
-research.html         Research
 about.html            About me
 cv.pdf                My CV
 maps/interactive/     The maps themselves, one folder each:
@@ -30,7 +23,6 @@ maps/interactive/     The maps themselves, one folder each:
   map.js                how it works
   data/                 the data it draws
   images/               terrain and other layers
-research/             The paper’s page and its PDF
 assets/               Styles, fonts and images
 ```
 
@@ -38,7 +30,7 @@ It is plain HTML, CSS and JavaScript, with no build step. The interactive maps l
 
 ## Data and credits
 
-Each map and paper lists its data sources. The data belongs to its original publishers, under their own licences.
+Each map lists its data sources. The data belongs to its original publishers, under their own licences.
 
 Fonts: Archivo and Inter, SIL Open Font License.
 
