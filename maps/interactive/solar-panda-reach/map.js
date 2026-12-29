@@ -425,14 +425,14 @@
       b = { x: innerWidth - 28 - set.offsetWidth * 0.62, y: tools.bottom + 82 };
     } else {
       put(pick, mid - pick.offsetWidth - 6, chips.bottom + 52);
-      put(set, innerWidth - set.offsetWidth - 14, tools.bottom + 42);
+      put(set, tools.left - set.offsetWidth - 24, tools.top + 4);
       a = { x: mid, y: chips.bottom + 62 };
-      b = { x: tools.left + 14, y: tools.bottom + 36 };
+      b = { x: tools.left - 20, y: tools.top + 15 };
     }
     const ta = [mid + 14, chips.bottom + 12],
-      tb = [(tools.left + tools.right) / 2, tools.bottom + (wide() ? 8 : 2)];
+      tb = wide() ? [(tools.left + tools.right) / 2, tools.bottom + 8] : [tools.left + 6, tools.top + 24];
     $('introArrows').innerHTML =
-      curve(a, ta, ta[0] + 6, a.y - 4) + curve(b, tb, b.x - (wide() ? 16 : 4), (b.y + tb[1]) / 2 - 8);
+      curve(a, ta, ta[0] + 6, a.y - 4) + (wide() ? curve(b, tb, b.x - 16, (b.y + tb[1]) / 2 - 8) : curve(b, tb, b.x + 14, b.y - 2));
   };
   const fade = (id, prop, value, ms) => {
     if (!map.getLayer(id)) return;
@@ -569,8 +569,8 @@
       unT = S.reduce((a, i) => a + unr[i], 0),
       gainT = sites.reduce((a, b) => a + b.gain, 0);
     app.classList.toggle('newshops', st.N > 0);
+    tween($('fOff'), offT);
     if (phase === 'live') {
-      tween($('fOff'), offT);
       tween($('fUn'), unT);
       tween($('fCov'), offT ? (100 * (offT - unT)) / offT : 0, 'pct');
       if (st.N) tween($('fNew'), gainT, 'gain');

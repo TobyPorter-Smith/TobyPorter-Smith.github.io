@@ -443,7 +443,6 @@ p.hint {
 .site {
   transition: opacity 0.5s;
 }
-.intro #story,
 .intro .legend,
 .intro .notes,
 .intro #arrows {
@@ -822,6 +821,12 @@ input:focus-visible {
   }
   p.hint {
     font-size: 14px;
+  }
+  #hSet {
+    text-align: right;
+  }
+  #hSet span {
+    display: none;
   }
   .back {
     left: 14px;
