@@ -84,7 +84,7 @@ body {
   text-underline-offset: 5px;
 }
 
-/* ---------- Title: bold, then a lighter second line, then a sentence for the current view ---------- */
+/* ---------- Title: bold, then a sentence for the current view ---------- */
 .story {
   position: absolute;
   left: 28px;
@@ -100,14 +100,6 @@ h1 {
   line-height: 1.04;
   letter-spacing: -0.025em;
   text-wrap: balance;
-}
-h1 span {
-  display: block;
-  margin-top: 6px;
-  font-size: 0.5em;
-  letter-spacing: -0.01em;
-  font-weight: 500;
-  line-height: 1.2;
 }
 #story {
   margin: 14px 0 0;
@@ -337,7 +329,7 @@ h1 span {
 }
 
 /* ---------- Notes: a number, then a short sentence ---------- */
-#arrows {
+.arrows {
   position: absolute;
   inset: 0;
   width: 100%;
@@ -345,10 +337,10 @@ h1 span {
   z-index: 2;
   pointer-events: none;
 }
-#arrows path {
+.arrows path {
   fill: var(--ink);
 }
-#arrows .tip {
+.arrows .tip {
   fill: none;
   stroke: var(--ink);
   stroke-width: 2.6;
@@ -412,6 +404,68 @@ h1 span {
 number-flow {
   --number-flow-char-height: 1em;
   font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Guide: opening hints, then the notes. Everything here only fades ---------- */
+.hint {
+  opacity: 0;
+  transition: opacity 0.35s;
+}
+.ready .hint {
+  opacity: 1;
+  transition-duration: 0.6s;
+}
+p.hint {
+  position: absolute; /* map.js sets left and top */
+  z-index: 2;
+  width: max-content;
+  margin: 0;
+  font-size: clamp(15px, 1.12vw, 20px);
+  line-height: 1.35;
+  color: var(--soft);
+  pointer-events: none;
+}
+.hint strong {
+  display: block;
+  font-size: 1.4em;
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+#hPick {
+  text-align: right;
+}
+#story,
+.legend,
+.note,
+#arrows,
+.site {
+  transition: opacity 0.5s;
+}
+.intro #story,
+.intro .legend,
+.intro .notes,
+.intro #arrows {
+  opacity: 0;
+}
+.intro .notes {
+  visibility: hidden;
+}
+.moving #arrows,
+.moving .site {
+  opacity: 0;
+  transition-duration: 0.2s;
+}
+@media (min-width: 861px) {
+  .moving .note {
+    opacity: 0;
+    transition-duration: 0.2s;
+  }
+}
+/* new shops only appear once they are turned on in Settings */
+.app:not(.newshops) .ifnew {
+  display: none;
 }
 
 /* ---------- Bottom right: scale, data credits ---------- */
@@ -741,9 +795,6 @@ input:focus-visible {
 
 /* ---------- Shorter windows: less title and key, so the notes have room ---------- */
 @media (max-height: 720px) and (min-width: 861px) {
-  h1 span {
-    display: none;
-  }
   #story {
     margin-top: 10px;
     font-size: 15px;
@@ -766,6 +817,12 @@ input:focus-visible {
 
 /* ---------- Phones: title, countries, map, then the notes as a card ---------- */
 @media (max-width: 860px) {
+  .hint strong {
+    font-size: 1.15em;
+  }
+  p.hint {
+    font-size: 14px;
+  }
   .back {
     left: 14px;
     top: 12px;
@@ -782,9 +839,6 @@ input:focus-visible {
   }
   h1 {
     font-size: 22px;
-  }
-  h1 span {
-    margin-top: 2px;
   }
   #story {
     margin-top: 6px;
@@ -808,7 +862,8 @@ input:focus-visible {
     bottom: 14px;
     z-index: 3;
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
     padding: 12px 0;
     border: 1px solid var(--line);
     border-radius: 12px;
@@ -892,7 +947,13 @@ input:focus-visible {
 }
 @media (prefers-reduced-motion: reduce) {
   .thumb,
-  .back svg {
+  .back svg,
+  .hint,
+  .note,
+  .legend,
+  .site,
+  #story,
+  #arrows {
     transition: none;
   }
 }

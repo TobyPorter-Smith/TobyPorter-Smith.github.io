@@ -99,10 +99,11 @@
   const ISOS = ['KEN', 'ZMB', 'BEN', 'SEN'];
   const OFFX = { KEN: 0, ZMB: 1e5, BEN: 2e5, SEN: 3e5 };
   const GS = [1, 2, 5, 10, 25, 50];
-  const st = { G: 5, R: 40, N: 5, scope: 'ALL', sites: [] };
+  // Always opens on all four countries with new shops off. Only G and R are remembered between visits
+  const st = { G: 5, R: 40, N: 0, scope: 'ALL', sites: [] };
   try {
     const s = JSON.parse(localStorage.getItem('spz4') || '{}');
-    ['G', 'R', 'N', 'scope'].forEach((k) => {
+    ['G', 'R'].forEach((k) => {
       if (s[k] != null) st[k] = s[k];
     });
   } catch (e) {}
@@ -207,6 +208,22 @@
   };
   addEventListener('resize', slideAll);
   document.fonts && document.fonts.ready.then(() => slideAll());
+  const GRID = ['grid', 'gridmod', 'gridd'];
+  const hexRamp = (a) => [
+    'step',
+    ['coalesce', ['feature-state', 'u'], 0],
+    'rgba(0,0,0,0)',
+    150,
+    `rgba(235,163,174,${a})`,
+    500,
+    `rgba(217,103,123,${a})`,
+    1500,
+    `rgba(184,48,74,${a})`,
+    4000,
+    `rgba(138,20,48,${a})`,
+    10000,
+    `rgba(77,7,22,${a})`,
+  ];
   const setScopeUI = () => {
     document
       .querySelectorAll('#chips button')
@@ -215,8 +232,10 @@
       .querySelectorAll('#gth button')
       .forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.g === st.G)));
     slideAll();
+    // Dimming lives in the colours, so each layer's opacity stays a plain number that can fade smoothly
     const s = st.scope,
-      op = ['case', ['any', ['==', s, 'ALL'], ['==', ['get', 'iso'], s]], 1, 0.25];
+      on = (iso) => ['any', ['==', s, 'ALL'], ['==', iso, s]],
+      dim = (rgb) => ['case', on(['get', 'iso']), `rgba(${rgb},1)`, `rgba(${rgb},0.25)`];
     if (map.getLayer('lakes')) {
       map.setPaintProperty('land', 'fill-opacity', s === 'ALL' ? 1 : 0.4);
       map.setPaintProperty('africa', 'line-opacity', s === 'ALL' ? 0.6 : 0.18);
@@ -226,12 +245,17 @@
       );
     }
     if (map.getLayer('reachfill')) {
-      map.setPaintProperty('reachfill', 'fill-opacity', ['*', 0.24, op]);
-      map.setPaintProperty('reach', 'line-opacity', ['*', 0.75, op]);
-      map.setPaintProperty('shops', 'circle-opacity', op);
+      map.setPaintProperty('reachfill', 'fill-color', dim('255,194,14'));
+      map.setPaintProperty('reach', 'line-color', dim('122,90,0'));
+      map.setPaintProperty('shops', 'circle-color', dim('255,194,14'));
     }
     if (map.getLayer('hex')) {
-      map.setPaintProperty('hex', 'fill-opacity', ['*', 0.72, op]);
+      map.setPaintProperty('hex', 'fill-color', [
+        'case',
+        on(['get', 'iso']),
+        hexRamp(1),
+        hexRamp(0.25),
+      ]);
       const cls = [
         'match',
         ['get', 'class'],
@@ -245,27 +269,9 @@
         0.8,
         1,
       ];
-      const lopC = [
-        'case',
-        ['any', ['==', s, 'ALL'], ['==', ['coalesce', ['get', 'iso'], ['get', 'iso3']], s]],
-        1,
-        0.25,
-      ];
-      const lop = [
-        'interpolate',
-        ['linear'],
-        ['zoom'],
-        2.5,
-        ['*', 0.32, cls, lopC],
-        4.5,
-        ['*', 0.42, cls, lopC],
-        6,
-        ['*', 0.52, cls, lopC],
-        8,
-        ['*', 0.6, cls, lopC],
-      ];
-      ['grid', 'gridmod', 'gridd'].forEach(
-        (l) => map.getLayer(l) && map.setPaintProperty(l, 'line-opacity', lop),
+      const alpha = ['case', on(['coalesce', ['get', 'iso'], ['get', 'iso3']]), cls, ['*', 0.25, cls]];
+      GRID.forEach(
+        (l) => map.getLayer(l) && map.setPaintProperty(l, 'line-color', ['rgba', 30, 63, 115, alpha]),
       );
     }
   };
@@ -329,6 +335,7 @@
   };
   // each arrow starts from the nearest good example to its note
   const aimArrows = () => {
+    if (!shown) return; // still on the opening arrows, or the map is moving
     placeNotes();
     for (const id in spots) {
       const [x, y] = tipOf(id);
@@ -345,7 +352,28 @@
     }
     drawArrows();
   };
-  // one curve, thin at the start and thicker towards the tip
+  // one curve from a to b, bent towards q, thin at the start and thicker towards the tip
+  const curve = (a, [bx, by], qx, qy) => {
+    const L = [],
+      Rt = [];
+    for (let i = 0; i <= 30; i++) {
+      const t = i / 30,
+        x = (1 - t) ** 2 * a.x + 2 * t * (1 - t) * qx + t * t * bx,
+        y = (1 - t) ** 2 * a.y + 2 * t * (1 - t) * qy + t * t * by,
+        u = 2 * (1 - t) * (qx - a.x) + 2 * t * (bx - qx),
+        v = 2 * (1 - t) * (qy - a.y) + 2 * t * (by - qy),
+        m = Math.hypot(u, v) || 1,
+        h = 0.5 + t;
+      L.push(`${(x - (v / m) * h).toFixed(1)},${(y + (u / m) * h).toFixed(1)}`);
+      Rt.unshift(`${(x + (v / m) * h).toFixed(1)},${(y - (u / m) * h).toFixed(1)}`);
+    }
+    const w = Math.atan2(by - qy, bx - qx),
+      at = (l, k) => `${(bx - l * Math.cos(w + k)).toFixed(1)},${(by - l * Math.sin(w + k)).toFixed(1)}`;
+    return (
+      `<path d="M${L.join('L')}L${Rt.join('L')}Z"/>` +
+      `<path class="tip" d="M${at(15, 0.62)}Q${at(7.5, 0.46)} ${bx.toFixed(1)},${by.toFixed(1)}Q${at(8, -0.38)} ${at(16, -0.5)}"/>`
+    );
+  };
   const drawArrows = () => {
     let out = '';
     for (const id in aim) {
@@ -359,34 +387,105 @@
       if (dx * side < 8 || len < 45 || a.y < 0 || a.y > innerHeight) continue; // too close, or off the screen
       const qx = a.x + dx * 0.55,
         qy = (a.y + by) / 2 - len * (id === 'fCov' ? -0.16 : 0.2),
-        gap = id === 'fNew' ? 18 / (Math.hypot(qx - a.x, qy - a.y) || 1) : 0,
-        L = [],
-        Rt = [];
+        gap = id === 'fNew' ? 18 / (Math.hypot(qx - a.x, qy - a.y) || 1) : 0;
       // leave the numbered dot of a new shop clear
       a.x += (qx - a.x) * gap;
       a.y += (qy - a.y) * gap;
-      for (let i = 0; i <= 30; i++) {
-        const t = i / 30,
-          x = (1 - t) ** 2 * a.x + 2 * t * (1 - t) * qx + t * t * bx,
-          y = (1 - t) ** 2 * a.y + 2 * t * (1 - t) * qy + t * t * by,
-          u = 2 * (1 - t) * (qx - a.x) + 2 * t * (bx - qx),
-          v = 2 * (1 - t) * (qy - a.y) + 2 * t * (by - qy),
-          m = Math.hypot(u, v) || 1,
-          h = 0.5 + t;
-        L.push(`${(x - (v / m) * h).toFixed(1)},${(y + (u / m) * h).toFixed(1)}`);
-        Rt.unshift(`${(x + (v / m) * h).toFixed(1)},${(y - (u / m) * h).toFixed(1)}`);
-      }
-      const w = Math.atan2(by - qy, bx - qx),
-        at = (l, k) => `${(bx - l * Math.cos(w + k)).toFixed(1)},${(by - l * Math.sin(w + k)).toFixed(1)}`;
-      out +=
-        `<path d="M${L.join('L')}L${Rt.join('L')}Z"/>` +
-        `<path class="tip" d="M${at(15, 0.62)}Q${at(7.5, 0.46)} ${bx.toFixed(1)},${by.toFixed(1)}Q${at(8, -0.38)} ${at(16, -0.5)}"/>`;
+      out += curve(a, [bx, by], qx, qy);
     }
     $('arrows').innerHTML = out;
   };
   map.on('move', () => drawArrows());
-  map.on('moveend', () => aimArrows());
-  addEventListener('resize', () => aimArrows());
+  addEventListener('resize', () => (phase === 'intro' ? drawIntro() : aimArrows()));
+
+  // ---------- guide ----------
+  // intro: no data yet, two arrows point at the country buttons and at Settings and Layers.
+  // live:  data on, arrows point from the map to the reach and coverage notes. They fade out while the
+  //        map moves, the coloured areas soften with them, and both come back when it stops.
+  let phase = 'intro',
+    shown = false,
+    settleT = 0;
+  const app = document.querySelector('.app'),
+    calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const drawIntro = () => {
+    const chips = $('chips').getBoundingClientRect(),
+      tools = document.querySelector('.tools').getBoundingClientRect(),
+      pick = $('hPick'),
+      set = $('hSet'),
+      mid = (chips.left + chips.right) / 2,
+      put = (e, x, y) => {
+        e.style.left = x + 'px';
+        e.style.top = y + 'px';
+      };
+    let a, b;
+    if (wide()) {
+      put(pick, mid - pick.offsetWidth - 30, chips.bottom + 74);
+      put(set, innerWidth - set.offsetWidth - 28, tools.bottom + 92);
+      a = { x: mid - 22, y: chips.bottom + 88 };
+      b = { x: innerWidth - 28 - set.offsetWidth * 0.62, y: tools.bottom + 82 };
+    } else {
+      put(pick, mid - pick.offsetWidth - 6, chips.bottom + 52);
+      put(set, innerWidth - set.offsetWidth - 14, tools.bottom + 42);
+      a = { x: mid, y: chips.bottom + 62 };
+      b = { x: tools.left + 14, y: tools.bottom + 36 };
+    }
+    const ta = [mid + 14, chips.bottom + 12],
+      tb = [(tools.left + tools.right) / 2, tools.bottom + (wide() ? 8 : 2)];
+    $('introArrows').innerHTML =
+      curve(a, ta, ta[0] + 6, a.y - 4) + curve(b, tb, b.x - (wide() ? 16 : 4), (b.y + tb[1]) / 2 - 8);
+  };
+  const fade = (id, prop, value, ms) => {
+    if (!map.getLayer(id)) return;
+    map.setPaintProperty(id, prop + '-transition', { duration: calm ? 0 : ms, delay: 0 });
+    map.setPaintProperty(id, prop, value);
+  };
+  const showAreas = (on) => {
+    const ms = on ? 700 : 250,
+      k = on ? 1 : 0.3;
+    shown = on;
+    app.classList.toggle('moving', !on);
+    fade('hex', 'fill-opacity', 0.72 * k, ms);
+    fade('reachfill', 'fill-opacity', 0.24 * k, ms);
+    fade('reach', 'line-opacity', 0.75 * k, ms);
+    fade('sitereach', 'fill-opacity', 0.42 * k, ms);
+    fade('sitereachl', 'line-opacity', k, ms);
+  };
+  // the map has stopped: bring everything back, aimed at what is now in view
+  const settle = (ms) => {
+    clearTimeout(settleT);
+    settleT = setTimeout(() => {
+      if (map.isMoving()) return;
+      const first = app.classList.contains('intro');
+      showAreas(true);
+      if (!first) return aimArrows();
+      app.classList.remove('intro');
+      GRID.forEach((l) =>
+        fade(l, 'line-opacity', ['interpolate', ['linear'], ['zoom'], 2.5, 0.32, 4.5, 0.42, 6, 0.52, 8, 0.6], 700),
+      );
+      fade('shops', 'circle-opacity', 1, 700);
+      recompute();
+    }, ms);
+  };
+  // the first country click, map move or press of Settings or Layers ends the intro
+  const begin = () => {
+    if (phase !== 'intro' || !app.classList.contains('ready')) return;
+    phase = 'live';
+    app.classList.remove('ready');
+    settle(350);
+  };
+  const startGuide = () => {
+    drawIntro();
+    app.classList.add('ready');
+    map.on('movestart', (e) => {
+      if (phase === 'intro') {
+        if (!e.originalEvent) return;
+        begin();
+      }
+      clearTimeout(settleT);
+      if (shown) showAreas(false);
+    });
+    map.on('moveend', () => phase === 'live' && settle(160));
+  };
 
   const recompute = () => {
     const G = st.G,
@@ -463,23 +562,24 @@
       }
     }
     try {
-      localStorage.setItem('spz4', JSON.stringify({ G: st.G, R: st.R, N: st.N, scope: st.scope }));
+      localStorage.setItem('spz4', JSON.stringify({ G: st.G, R: st.R }));
     } catch (e) {}
     const S = st.scope === 'ALL' ? ISOS : [st.scope];
     const offT = S.reduce((a, i) => a + off[i], 0),
       unT = S.reduce((a, i) => a + unr[i], 0),
       gainT = sites.reduce((a, b) => a + b.gain, 0);
-    tween($('fOff'), offT);
-    tween($('fUn'), unT);
-    tween($('fCov'), offT ? (100 * (offT - unT)) / offT : 0, 'pct');
-    tween($('fNew'), st.N ? gainT : 0, 'gain');
+    app.classList.toggle('newshops', st.N > 0);
+    if (phase === 'live') {
+      tween($('fOff'), offT);
+      tween($('fUn'), unT);
+      tween($('fCov'), offT ? (100 * (offT - unT)) / offT : 0, 'pct');
+      if (st.N) tween($('fNew'), gainT, 'gain');
+    }
     $('sG').textContent = G + ' km';
     $('sWhere').textContent = st.scope === 'ALL' ? 'the four countries' : C[st.scope].name;
     $('pUn').innerHTML = `of them have <strong>no shop</strong> within ${R}&nbsp;km.`;
     $('pCov').innerHTML = `of them have a <strong>shop within&nbsp;reach</strong>.`;
-    $('pNew').innerHTML = st.N
-      ? `people within reach if <strong>${st.N} new shop${st.N === 1 ? '' : 's'}</strong> opened.`
-      : 'Add <strong>new shops</strong> in Settings to see who they would reach.';
+    $('pNew').innerHTML = `people within reach if <strong>${st.N} new shop${st.N === 1 ? '' : 's'}</strong> opened.`;
     $('story').hidden = $('notes').hidden = false;
     // where each arrow can start: the emptiest areas, the shops, and the suggested sites
     const worst = [];
@@ -564,7 +664,7 @@
         '#5d6b82',
       ]);
     $('reachO').textContent = R + ' km';
-    $('nsiteO').textContent = st.N;
+    $('nsiteO').textContent = st.N || 'Off';
     $('gthO').textContent = G + ' km';
     paintRange($('reach'));
     paintRange($('nsite'));
@@ -607,6 +707,7 @@
   // Settings and Layers: one card open at a time. Press the button again, or Escape, to close
   const tools = [...document.querySelectorAll('.tool')];
   const openCard = (btn) => {
+    begin();
     tools.forEach((t) => {
       const on = t === btn && t.getAttribute('aria-expanded') !== 'true';
       t.setAttribute('aria-expanded', String(on));
@@ -626,6 +727,7 @@
   });
   const setScope = (s) => {
     st.scope = s;
+    begin();
     document
       .querySelectorAll('#chips button')
       .forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.iso === s)));
@@ -797,22 +899,8 @@
       type: 'fill',
       source: 'hex',
       paint: {
-        'fill-color': [
-          'step',
-          ['coalesce', ['feature-state', 'u'], 0],
-          'rgba(0,0,0,0)',
-          150,
-          '#eba3ae',
-          500,
-          '#d9677b',
-          1500,
-          '#b8304a',
-          4000,
-          '#8a1430',
-          10000,
-          '#4d0716',
-        ],
-        'fill-opacity': 0.72,
+        'fill-color': hexRamp(1),
+        'fill-opacity': 0,
       },
     });
     map.addSource('admin', {
@@ -922,21 +1010,21 @@
       type: 'line',
       source: 'gridd',
       minzoom: 4.5,
-      paint: { 'line-color': '#1e3f73', 'line-width': w },
+      paint: { 'line-color': '#1e3f73', 'line-width': w, 'line-opacity': 0 },
     });
     map.addLayer({
       id: 'grid',
       type: 'line',
       source: 'grid',
       filter: ['!=', ['get', 'class'], 'Modelled MV line'],
-      paint: { 'line-color': '#1e3f73', 'line-width': w },
+      paint: { 'line-color': '#1e3f73', 'line-width': w, 'line-opacity': 0 },
     });
     map.addLayer({
       id: 'gridmod',
       type: 'line',
       source: 'grid',
       filter: ['==', ['get', 'class'], 'Modelled MV line'],
-      paint: { 'line-color': '#1e3f73', 'line-width': w, 'line-dasharray': [2, 1.5] },
+      paint: { 'line-color': '#1e3f73', 'line-width': w, 'line-dasharray': [2, 1.5], 'line-opacity': 0 },
     });
     map.addSource('dots', { type: 'geojson', data: dotsFC, buffer: 8, maxzoom: 8 });
     map.addLayer({
@@ -974,7 +1062,7 @@
         id: 'reachfill',
         type: 'fill',
         source: 'reach',
-        paint: { 'fill-color': '#ffc20e', 'fill-opacity': 0.24, 'fill-antialias': false },
+        paint: { 'fill-color': '#ffc20e', 'fill-opacity': 0, 'fill-antialias': false },
       },
       'hex',
     );
@@ -986,7 +1074,7 @@
         'line-color': '#7a5a00',
         'line-width': 1.1,
         'line-dasharray': [1, 2],
-        'line-opacity': 0.75,
+        'line-opacity': 0,
       },
     });
     map.addSource('shops', { type: 'geojson', data: shops });
@@ -998,6 +1086,7 @@
         'circle-radius': ['interpolate', ['linear'], ['zoom'], 3, 1.8, 6, 2.6, 9, 4],
         'circle-color': '#ffc20e',
         'circle-stroke-width': 0,
+        'circle-opacity': 0,
       },
     });
     map.addSource('sitereach', {
@@ -1008,13 +1097,13 @@
       id: 'sitereach',
       type: 'fill',
       source: 'sitereach',
-      paint: { 'fill-color': '#f2782d', 'fill-opacity': 0.42, 'fill-antialias': false },
+      paint: { 'fill-color': '#f2782d', 'fill-opacity': 0, 'fill-antialias': false },
     });
     map.addLayer({
       id: 'sitereachl',
       type: 'line',
       source: 'sitereach',
-      paint: { 'line-color': '#e0601a', 'line-width': 1.6, 'line-dasharray': [2, 1.5] },
+      paint: { 'line-color': '#e0601a', 'line-width': 1.6, 'line-dasharray': [2, 1.5], 'line-opacity': 0 },
     });
     map.addSource('sites', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
     map.addLayer({
@@ -1036,6 +1125,7 @@
     ]);
     recompute();
     fly();
+    startGuide();
     // Scale bar: four alternating segments with round-number labels, redrawn as the map moves
     const drawScale = () => {
       const el = $('scalebar');
@@ -1126,7 +1216,7 @@
         st.R = +$('reach').value;
         st.N = +$('nsite').value;
         $('reachO').textContent = st.R + ' km';
-        $('nsiteO').textContent = st.N;
+        $('nsiteO').textContent = st.N || 'Off';
         paintRange($('reach'));
         paintRange($('nsite'));
         clearTimeout(window.__t);
@@ -1154,11 +1244,14 @@
     });
     let hovRaf = 0,
       hovE = null;
+    map.on('movestart', () => pop.remove());
     map.on('mousemove', 'hex', (e) => {
+      if (!shown) return;
       hovE = { lngLat: e.lngLat, f: e.features[0] };
       if (hovRaf) return;
       hovRaf = requestAnimationFrame(() => {
         hovRaf = 0;
+        if (!shown) return;
         const e = { lngLat: hovE.lngLat, features: [hovE.f] };
         const p = e.features[0].properties;
         map.getCanvas().style.cursor = 'pointer';
@@ -1177,6 +1270,7 @@
     map.on('mouseenter', 'shops', () => (map.getCanvas().style.cursor = 'pointer'));
     map.on('mouseleave', 'shops', () => (map.getCanvas().style.cursor = ''));
     map.on('click', 'shops', (e) => {
+      if (phase === 'intro') return;
       const p = e.features[0].properties;
       new maplibregl.Popup({ maxWidth: '240px' })
         .setLngLat(e.lngLat)
