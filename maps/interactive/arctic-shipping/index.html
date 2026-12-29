@@ -15,7 +15,7 @@
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans@6.0.1/700.css" />
     <link rel="stylesheet" href="style.css" />
   </head>
-  <body>
+  <body class="intro">
     <canvas
       id="gl"
       role="img"
@@ -34,9 +34,12 @@
     >
     <!-- Title, with a line of the story that changes with the year -->
     <header class="story">
-      <h1>As the ice went, the ships came <span>The Arctic, 1979 to 2026</span></h1>
+      <h1>As the ice went, the ships came</h1>
       <p id="h" aria-live="polite"></p>
     </header>
+    <!-- Opening arrow, shown before any data. map.js places it and fades it out at the first year picked -->
+    <svg id="introArrow" class="hint" aria-hidden="true"></svg>
+    <p class="hint" id="hPick"><strong>Pick a year</strong>or drag the timeline to start.</p>
     <!-- Timeline, bottom centre: year, chart with its year buttons, and the figures for that year -->
     <section class="panel" aria-label="Timeline">
       <div id="yr"></div>

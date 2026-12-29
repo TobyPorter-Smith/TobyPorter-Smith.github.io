@@ -111,6 +111,7 @@
       bake();
       lines(stc.getContext('2d'), (l) => !l.m);
     }
+    if (phase === 'intro') drawIntro();
     thumbs();
     dirty = true;
   };
@@ -388,6 +389,7 @@ void main(){
   };
   // hand-drawn arrows from the map to its notes: one curve, thin at the start and thicker towards the tip
   const pointers = () => {
+    T.globalAlpha = now.tips;
     for (const id of ['cI', 'cC', 'cR']) {
       const e = $('#' + id);
       if (!e._tip) continue;
@@ -433,6 +435,81 @@ void main(){
         T.quadraticCurveTo(mx, my, bx, by);
       }
       T.stroke();
+    }
+  };
+  // ---------- guide, same as the Solar Panda map ----------
+  // intro: the ice and the globe only, with an arrow to the timeline.
+  // live:  shipping lanes on, notes beside the globe. The notes and their arrows fade out while the
+  //        years are moving, and come back when they stop.
+  let phase = 'intro',
+    settleT = 0,
+    tick = 0;
+  const now = { lanes: 0, tips: 0 }, // how visible the lanes and the arrows are, 0 to 1
+    want = { lanes: 0, tips: 0 },
+    body = document.body.classList;
+  // one curve from a to b, bent towards q, thin at the start and thicker towards the tip
+  const curve = ([ax, ay], [bx, by], qx, qy) => {
+    const L = [],
+      Rt = [];
+    for (let i = 0; i <= 30; i++) {
+      const t = i / 30,
+        x = (1 - t) ** 2 * ax + 2 * t * (1 - t) * qx + t * t * bx,
+        y = (1 - t) ** 2 * ay + 2 * t * (1 - t) * qy + t * t * by,
+        u = 2 * (1 - t) * (qx - ax) + 2 * t * (bx - qx),
+        v = 2 * (1 - t) * (qy - ay) + 2 * t * (by - qy),
+        m = Math.hypot(u, v) || 1,
+        h = 0.5 + t;
+      L.push(`${(x - (v / m) * h).toFixed(1)},${(y + (u / m) * h).toFixed(1)}`);
+      Rt.unshift(`${(x + (v / m) * h).toFixed(1)},${(y - (u / m) * h).toFixed(1)}`);
+    }
+    const w = Math.atan2(by - qy, bx - qx),
+      at = (l, k) => `${(bx - l * Math.cos(w + k)).toFixed(1)},${(by - l * Math.sin(w + k)).toFixed(1)}`;
+    return (
+      `<path d="M${L.join('L')}L${Rt.join('L')}Z"/>` +
+      `<path class="tip" d="M${at(15, 0.62)}Q${at(7.5, 0.46)} ${bx.toFixed(1)},${by.toFixed(1)}Q${at(8, -0.38)} ${at(16, -0.5)}"/>`
+    );
+  };
+  const drawIntro = () => {
+    const box = $('.panel').getBoundingClientRect(),
+      bars = $('#ch').getBoundingClientRect(),
+      e = $('#hPick'),
+      // above the timeline; on phones, in the space that the figures fill later
+      left = wide() ? Math.max(28, bars.left + bars.width * 0.1 - e.offsetWidth - 30) : box.right - 52 - e.offsetWidth,
+      top = wide() ? box.top - 118 : box.top + 14,
+      right = left + e.offsetWidth,
+      tip = wide() ? [right + 40, box.top - 10] : [box.right - 22, bars.top - 6];
+    e.style.left = left + 'px';
+    e.style.top = top + 'px';
+    $('#introArrow').innerHTML = curve([right + 10, top + 14], tip, tip[0] + 2, top + 12);
+  };
+  // the years have stopped: bring the notes and arrows back
+  const settle = (ms) => {
+    clearTimeout(settleT);
+    settleT = setTimeout(() => {
+      if (cur !== yr) return;
+      body.remove('intro', 'moving');
+      want.tips = 1;
+      facts();
+    }, ms);
+  };
+  // the first year picked ends the intro
+  const begin = () => {
+    if (phase !== 'intro' || !D) return;
+    phase = 'live';
+    body.remove('ready');
+    want.lanes = 1;
+    settle(350);
+  };
+  // moves the two fades on by one frame
+  const fades = (t) => {
+    const dt = Math.min(50, t - tick);
+    tick = t;
+    for (const id in now) {
+      if (now[id] === want[id]) continue;
+      const up = want[id] > now[id];
+      now[id] = still ? want[id] : Math.max(0, Math.min(1, now[id] + (up ? dt / 600 : -dt / 200)));
+      dirty = true;
+      if (id === 'lanes') lines(stc.getContext('2d'), (l) => !l.m);
     }
   };
   // ---------- state ----------
@@ -513,7 +590,7 @@ void main(){
         const s = K[l.z],
           g = l.m || 0,
           mx = (a, b) => a + (b - a) * g;
-        T.globalAlpha = al * (l.k / LV) * mx(0.5, 0.3 + 0.7 * s);
+        T.globalAlpha = now.lanes * al * (l.k / LV) * mx(0.5, 0.3 + 0.7 * s);
         T.strokeStyle = e
           ? g > 0.5
             ? s > 0.7
@@ -542,18 +619,20 @@ void main(){
     gl.uniform1f(U.yf, cur - 1979);
     gl.uniform1f(U.k0, Math.max(0, cur - 1988));
     gl.uniform1f(U.l0, Math.min(1, (cur - 1979) / 9));
-    gl.uniform4f(U.S, sR, sC, sA, sO);
+    gl.uniform4f(U.S, ...[sR, sC, sA, sO].map((q) => q * now.lanes));
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     lines(T, (l) => l.m, [sA, sR, sC, sO]);
     T.lineCap = 'butt';
     T.globalAlpha = 1;
-    if (wide()) pointers();
+    if (wide() && now.tips) pointers();
   };
   const loop = (t) => {
+    if (D) fades(t);
     if (D && cur !== yr) {
       const p = Math.max(0, Math.min(1, (t - t0) / dur)),
         e = long ? p : p < 0.5 ? 2 * p * p : 1 - (2 - 2 * p) ** 2 / 2;
       cur = p >= 1 ? yr : from + (yr - from) * e;
+      if (p >= 1) settle(160);
       dirty = true;
       if (long) {
         const n = Math.round(cur);
@@ -616,7 +695,7 @@ void main(){
     for (const n of ['vR', 'nR']) put(n, r[2], { dec: y === 2026 ? 0 : 1, suf: plus });
     for (const n of ['vC', 'nC']) put(n, co, { dec: cd, pre: est ? '~' : '' });
     const av = r[4] ?? (y === 2026 ? D.rows[46][4] : null);
-    $('#cA').style.opacity = av ? 1 : 0;
+    $('#cA').classList.toggle('none', !av);
     if (av) {
       setNum($('#nA'), av, { q });
     }
@@ -724,6 +803,9 @@ void main(){
     dur = still ? 1 : ms;
     t0 = performance.now();
     long = !still && ms > 500;
+    clearTimeout(settleT);
+    body.add('moving');
+    want.tips = 0;
     document
       .querySelectorAll('#era button')
       .forEach((b) => b.setAttribute('aria-pressed', +b.dataset.y === yr));
@@ -736,6 +818,7 @@ void main(){
   let long = false;
   const ch = $('#ch'),
     pick = (e) => {
+      begin();
       const b = ch.getBoundingClientRect();
       go(1979 + Math.max(0, Math.min(47, Math.floor(((e.clientX - b.left) / b.width) * 48))), 220);
     };
@@ -757,6 +840,7 @@ void main(){
     }[e.key];
     if (d) {
       e.preventDefault();
+      begin();
       go(yr + d, 220);
     }
   };
@@ -764,8 +848,10 @@ void main(){
     .querySelectorAll('#era button')
     .forEach(
       (b) =>
-        (b.onclick = () =>
-          go(+b.dataset.y, Math.max(700, Math.min(5200, Math.abs(+b.dataset.y - cur) * 112)))),
+        (b.onclick = () => {
+          begin();
+          go(+b.dataset.y, Math.max(700, Math.min(5200, Math.abs(+b.dataset.y - cur) * 112)));
+        }),
     );
   // ---------- load ----------
   const bmp = async (n) => {
@@ -845,6 +931,8 @@ void main(){
       document.fonts.ready.then(() => {
         thumbs();
         facts();
+        if (phase === 'intro') drawIntro();
+        body.toggle('ready', phase === 'intro');
         dirty = true;
       });
     document.body.dataset.ready = 1;
