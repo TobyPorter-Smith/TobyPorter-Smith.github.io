@@ -233,10 +233,6 @@ h1 {
   line-height: 1.45;
   color: var(--soft);
 }
-.note strong {
-  font-weight: 600;
-  color: var(--ink);
-}
 /* the same colours as the bars on the timeline */
 .note.ice b {
   color: var(--ice);
@@ -247,8 +243,66 @@ h1 {
 .note.canada b {
   color: var(--canada);
 }
-.note.ships b {
-  font-size: clamp(28px, 2.5vw, 42px);
+/* the red "!", same as the one by People dots on the Solar Panda map. Its text opens to the right, clear of the note and the timeline */
+.info {
+  position: relative;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  vertical-align: -2px;
+  border: 1.5px solid currentColor;
+  border-radius: 4px;
+  background: var(--page);
+  color: #b8243a;
+  font:
+    700 10px/1 'IBM Plex Sans',
+    sans-serif;
+  cursor: help;
+  pointer-events: auto;
+}
+.info::before {
+  content: '!';
+}
+.info::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: -4px;
+  left: 26px;
+  z-index: 10;
+  width: 250px;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--ink);
+  color: #fff;
+  font:
+    400 13px/1.4 'IBM Plex Sans',
+    sans-serif;
+  text-align: left;
+  white-space: normal;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+  visibility: hidden;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s;
+}
+.info:hover::after,
+.info:focus-visible::after,
+.info[aria-expanded='true']::after {
+  visibility: visible;
+  opacity: 1;
+}
+.panel:has(.info:hover, .info[aria-expanded='true']) {
+  z-index: 4; /* above the scale while the text is open */
+}
+.now .info::after {
+  bottom: 24px;
+  left: auto;
+  right: -4px;
+}
+.intro .info,
+.moving .note .info {
+  pointer-events: none;
 }
 /* ---------- Guide, same as the Solar Panda map: an opening hint, then the notes. Everything here only fades ---------- */
 .hint {
@@ -307,9 +361,6 @@ p.hint {
 .moving .note {
   opacity: 0;
   transition-duration: 0.2s;
-}
-.note.none {
-  opacity: 0; /* no figure for this year */
 }
 number-flow {
   --number-flow-char-height: 1em;

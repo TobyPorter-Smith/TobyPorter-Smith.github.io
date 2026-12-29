@@ -577,9 +577,9 @@
     }
     $('sG').textContent = G + ' km';
     $('sWhere').textContent = st.scope === 'ALL' ? 'the four countries' : C[st.scope].name;
-    $('pUn').innerHTML = `of them have <strong>no shop</strong> within ${R}&nbsp;km.`;
-    $('pCov').innerHTML = `of them have a <strong>shop within&nbsp;reach</strong>.`;
-    $('pNew').innerHTML = `people within reach if <strong>${st.N} new shop${st.N === 1 ? '' : 's'}</strong> opened.`;
+    $('pUn').innerHTML = `of them have no shop within ${R}&nbsp;km.`;
+    $('pCov').innerHTML = `of them have a shop within&nbsp;reach.`;
+    $('pNew').innerHTML = `people within reach if ${st.N} new shop${st.N === 1 ? '' : 's'} opened.`;
     $('story').hidden = $('notes').hidden = false;
     // where each arrow can start: the emptiest areas, the shops, and the suggested sites
     const worst = [];

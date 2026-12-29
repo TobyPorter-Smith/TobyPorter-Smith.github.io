@@ -339,11 +339,11 @@ void main(){
   // ---------- the notes beside the globe ----------
   // the place each arrow starts from: longitude and latitude. Russia and Canada move to the nearest point on their route
   const SPOT = { cI: [-128, 80], cC: [-108, 69.5], cR: [80, 72.5] },
-    ROW = { cI: 0.385, cC: 0.635, cR: 0.075, cA: 0.49 }, // how far down the screen each note starts
+    ROW = { cI: 0.385, cC: 0.635, cR: 0.075 }, // how far down the screen each note starts
     BEND = { cI: -0.12, cC: 0.14, cR: -0.2 }, // how much each arrow curves: minus is up
     // staggered on purpose: how far each note stands off the globe (on a 1440 wide screen), and how wide it runs
-    OUT = { cI: 84, cC: 6, cR: 22, cA: 104 },
-    WIDE = { cI: 225, cC: 195, cR: 250, cA: 170 },
+    OUT = { cI: 84, cC: 6, cR: 22 },
+    WIDE = { cI: 225, cC: 195, cR: 250 },
     HUG = 110; // how far a note reaches in under the curve of the globe
   // the disc is a circle of its own, with a margin round it. This is its left or right edge at a given height
   const lit = () => [cx - 0.147 * R, cy - 0.1 * R, 0.67 * R + 26];
@@ -355,7 +355,7 @@ void main(){
   const facts = () => {
     if (!wide()) return;
     const [x0, y0, r0] = lit();
-    for (const id of ['cI', 'cC', 'cR', 'cA']) {
+    for (const id of ['cI', 'cC', 'cR']) {
       const e = $('#' + id),
         side = id === 'cI' || id === 'cC' ? -1 : 1,
         fs = parseFloat(getComputedStyle(e).fontSize),
@@ -651,6 +651,7 @@ void main(){
   // ---------- words ----------
   const ERA = [
     [1979, 'In the 1980s ice filled the Arctic. Ships followed <em>icebreakers</em>.'],
+    [1987, 'The <em>Soviet peak</em> came in 1987, at 6.6 million tonnes past Russia.'],
     [1992, 'The Soviet Union fell, and cargo dropped by <em>three quarters</em>.'],
     [2008, 'Since 2008 the way past Russia has opened <em>every September</em>.'],
     [
@@ -681,7 +682,19 @@ void main(){
     const plus = y === 2026 ? '+' : '',
       co = r[8] ?? D.rows[45][8],
       cd = co && co < 1 ? 2 : co ? 1 : 0,
-      est = y < 2003;
+      est = y < 2003 || y === 2005 || (y > 2011 && y < 2015);
+    // the red "!": how Canada's figure was made this year, and why it does not match Russia's
+    const how =
+      y < 1982
+        ? 'Not like for like with Russia, which counts all cargo. This estimates ore from one Canadian mine, Nanisivik. Supplies for Arctic towns are left out.'
+        : y < 2003
+          ? 'Not like for like with Russia, which counts all cargo. This estimates ore from two Canadian mines, Nanisivik and Polaris. Supplies for Arctic towns are left out.'
+          : y < 2012
+            ? `The closest match to Russia, which also counts all cargo. This is ${y === 2005 ? 'an estimate from the years either side, based on' : 'from'} Statistics Canada’s count of cargo loaded and unloaded in Nunavut. Other Arctic ports are left out.`
+            : y < 2015
+              ? 'An estimate. Canada’s official count for Nunavut stopped after 2011, so this carries that year’s figure forward.'
+              : 'Not like for like with Russia, which counts all cargo. This is iron ore from one Canadian mine, Mary River. Fuel and supplies are left out: about 0.4 million tonnes in 2011, the last year they were counted.';
+    for (const n of ['iC', 'iC2']) $('#' + n).dataset.tip = how;
     const put = (n, v, o) => {
       const e = $('#' + n);
       if (v == null) {
@@ -694,16 +707,11 @@ void main(){
     };
     for (const n of ['vR', 'nR']) put(n, r[2], { dec: y === 2026 ? 0 : 1, suf: plus });
     for (const n of ['vC', 'nC']) put(n, co, { dec: cd, pre: est ? '~' : '' });
-    const av = r[4] ?? (y === 2026 ? D.rows[46][4] : null);
-    $('#cA').classList.toggle('none', !av);
-    if (av) {
-      setNum($('#nA'), av, { q });
-    }
     // the notes: a short sentence that carries on from each number
     const less = Math.round((1 - r[1] / D.rows[0][1]) * 100),
       so = y === 2026 ? ' so far' : '';
     $('#pI').innerHTML =
-      'million km² of <strong>sea ice</strong> in September' +
+      'million km² of sea ice in September' +
       (y === 1979
         ? ', the first year of this&nbsp;record.'
         : less > 0
@@ -713,14 +721,9 @@ void main(){
             : ', the same as in&nbsp;1979.');
     $('#pR').innerHTML =
       r[2] == null
-        ? 'No figure was found for cargo past <strong>Russia</strong> this&nbsp;year.'
-        : `million tonnes of <strong>cargo past Russia</strong>${so}.`;
-    $('#pC').innerHTML = !co
-      ? 'No mine in Arctic <strong>Canada</strong> shipped ore this&nbsp;year.'
-      : `million tonnes of ore from Arctic <strong>Canada</strong>${y > 2024 ? ' in 2024, the latest&nbsp;figure' : est ? ', an&nbsp;estimate' : ''}.`;
-    $('#pA').innerHTML =
-      '<strong>ships</strong> entered the Arctic' +
-      (y === 2013 ? ', the first year they were counted.' : ` in ${y === 2026 ? 2025 : y}, up from ${D.rows[34][4].toLocaleString('en')} in&nbsp;2013.`);
+        ? 'No figure was found for cargo past Russia this&nbsp;year.'
+        : `million tonnes of cargo past Russia${so}.`;
+    $('#pC').innerHTML = `million tonnes of cargo through Arctic Canada${y > 2024 ? ' in 2024, the latest&nbsp;figure' : est ? ', an&nbsp;estimate' : ''}.`;
     facts();
     const s = $('#ch');
     s.setAttribute('aria-valuenow', y);
@@ -729,7 +732,7 @@ void main(){
       `${y}: ${r[1]} million square km of ice, ${r[2] ?? 'no figure for'} million tonnes of cargo past Russia`,
     );
     paint();
-    let i = 3;
+    let i = ERA.length - 1;
     while (ERA[i][0] > y) i--;
     const say = typeof ERA[i][1] === 'function' ? ERA[i][1]() : ERA[i][1],
       h = $('#h');
@@ -782,16 +785,19 @@ void main(){
         for (const e of [i, b, c]) e.setAttribute('opacity', y <= shown ? 1 : 0.28);
       });
   const chart = () => {
-    const h = 190;
+    // ice, Russia and Canada all stand on the same line, so the ice falls as the ships rise.
+    // Full height is 7.67 million km² for ice and 41 million tonnes for both cargoes
+    const h = 190,
+      top = 184;
     $('#ch').setAttribute('viewBox', '0 0 480 190');
     $('#ch').innerHTML = D.rows
       .map((o, i) => {
         const x = i * 10 + 1,
-          a = (o[1] / 7.67) * 88,
+          a = (o[1] / 7.67) * top,
           v = o[2],
-          b = v == null ? 2 : (v / 40) * 92,
-          c = ((o[8] || 0) / 40) * 92;
-        return `<g data-y="${o[0]}"><rect x="${i * 10}" y="0" width="10" height="${h}"/><rect x="${x}" y="0" width="8" height="${a.toFixed(1)}"/><rect x="${x}" y="${(h - b).toFixed(1)}" width="5" height="${b.toFixed(1)}"${v == null ? ' data-n="1"' : ''}/><rect x="${x + 5}" y="${(h - c).toFixed(1)}" width="3.6" height="${c.toFixed(1)}"/></g>`;
+          b = v == null ? 2 : (v / 41) * top,
+          c = ((o[8] || 0) / 41) * top;
+        return `<g data-y="${o[0]}"><rect x="${i * 10}" y="0" width="10" height="${h}"/><rect x="${x}" y="${(h - a).toFixed(1)}" width="8.6" height="${a.toFixed(1)}"/><rect x="${x}" y="${(h - b).toFixed(1)}" width="5" height="${b.toFixed(1)}"${v == null ? ' data-n="1"' : ''}/><rect x="${x + 5}" y="${(h - c).toFixed(1)}" width="3.6" height="${c.toFixed(1)}"/></g>`;
       })
       .join('');
   };
@@ -853,6 +859,15 @@ void main(){
           go(+b.dataset.y, Math.max(700, Math.min(5200, Math.abs(+b.dataset.y - cur) * 112)));
         }),
     );
+  // the "!" opens on hover, focus or a press. Press again, press elsewhere or Escape to close
+  const closeTips = (but) =>
+    document.querySelectorAll('.info').forEach((b) => b !== but && b.setAttribute('aria-expanded', 'false'));
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('.info');
+    closeTips(b);
+    if (b) b.setAttribute('aria-expanded', String(b.getAttribute('aria-expanded') !== 'true'));
+  });
+  document.addEventListener('keydown', (e) => e.key === 'Escape' && closeTips());
   // ---------- load ----------
   const bmp = async (n) => {
     const b = await (await fetch('images/' + n)).blob();

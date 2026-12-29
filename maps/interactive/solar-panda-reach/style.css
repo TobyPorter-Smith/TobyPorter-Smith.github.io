@@ -384,10 +384,6 @@ h1 {
   margin-left: 16px;
   max-width: 12.5vw;
 }
-.note strong {
-  font-weight: 600;
-  color: var(--ink);
-}
 .note.unreached b {
   color: var(--red);
 }

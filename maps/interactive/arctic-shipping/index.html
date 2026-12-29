@@ -7,7 +7,7 @@
     <title>As the Ice Went, the Ships Came</title>
     <meta
       name="description"
-      content="Infographic map of the Arctic, 1979 to 2026: September sea ice each year against cargo on Russia's Northern Sea Route, crossings of Canada's Northwest Passage and ships entering the Arctic. 30 Day Map Challenge, Day 3."
+      content="Infographic map of the Arctic, 1979 to 2026: September sea ice each year against cargo on Russia's Northern Sea Route and cargo from Arctic Canada. 30 Day Map Challenge, Day 3."
     />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans@6.0.1/400.css" />
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/ibm-plex-sans@6.0.1/500.css" />
@@ -26,15 +26,14 @@
     <!-- Notes in the dark space either side of the globe. map.js writes and places them, and draws an arrow to each.
          The empty <i> is the edge of the globe, so the text can follow its curve -->
     <div class="note left ice" id="cI"><i class="edge"></i><b id="nI"></b><p id="pI"></p></div>
-    <div class="note left canada" id="cC"><i class="edge"></i><b id="nC"></b><p id="pC"></p></div>
+    <div class="note left canada" id="cC"><i class="edge"></i><b id="nC"></b><p><span id="pC"></span>&nbsp;<button type="button" class="info warn" id="iC" aria-label="How Canada's cargo is counted"></button></p></div>
     <div class="note russia" id="cR"><i class="edge"></i><b id="nR"></b><p id="pR"></p></div>
-    <div class="note ships" id="cA"><i class="edge"></i><b id="nA"></b><p id="pA"></p></div>
     <a class="back" href="../../../index.html"
       ><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4M11 5l-7 7 7 7" /></svg><span>All maps</span></a
     >
     <!-- Title, with a line of the story that changes with the year -->
     <header class="story">
-      <h1>As the ice went, the ships came</h1>
+      <h1>The Arctic, 1979 to 2026</h1>
       <p id="h" aria-live="polite"></p>
     </header>
     <!-- Opening arrow, shown before any data. map.js places it and fades it out at the first year picked -->
@@ -56,7 +55,7 @@
       <div class="top">
         <div class="now i"><b id="vI"></b> million km² of ice</div>
         <div class="now s"><b id="vR"></b> million tonnes, Russia</div>
-        <div class="now c"><b id="vC"></b> million tonnes, Canada</div>
+        <div class="now c"><b id="vC"></b> million tonnes, Canada <button type="button" class="info warn" id="iC2" aria-label="How Canada's cargo is counted"></button></div>
       </div>
     </section>
     <!-- Bottom right: scale and the "i", same as the Solar Panda map -->
@@ -75,9 +74,9 @@
         <a href="https://www.rha.is/static/files/NRF/OpenAssemblies/Hveragerdi2011/proceedings/komiokova_eo.pdf" target="_blank" rel="noopener">Komiokova</a>,
         <a href="https://thenorthwestpassage.info/wp-content/uploads/2026/01/NWP-Transits-2025.pdf" target="_blank" rel="noopener">Scott Polar Research Institute</a>,
         <a href="https://baffinland.com/_resources/document_portal/2023-Passive-Acoustic-Monitoring-Report.pdf" target="_blank" rel="noopener">Baffinland</a>,
+        <a href="https://www150.statcan.gc.ca/n1/pub/54-205-x/2011000/t238-eng.htm" target="_blank" rel="noopener">Statistics Canada</a>,
         <a href="https://www.northernminer.com/news/wolfden-pushes-ahead-at-high-lake/" target="_blank" rel="noopener">Northern Miner</a>,
         <a href="https://chnl.no/news/key-results-of-nsr-transit-navigation-in-2026/" target="_blank" rel="noopener">CHNL</a>,
-        <a href="https://arctic-council.org/news/increase-in-arctic-shipping/" target="_blank" rel="noopener">PAME</a>,
         <a href="https://datacatalog.worldbank.org/search/dataset/0037580" target="_blank" rel="noopener">World Bank and IMF</a>, IBCAO, NOAA, Natural Earth. Idea: Tanisha M. Fazal, Foreign Affairs
       </p>
     </details>

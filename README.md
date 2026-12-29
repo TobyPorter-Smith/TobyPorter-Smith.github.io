@@ -8,8 +8,8 @@ My portfolio website. Interactive maps of energy, resources and political risk.
 
 | Map | Tools |
 |---|---|
-| [Solar Panda’s reach in four African countries](maps/interactive/solar-panda-reach/index.html) | R, MapLibre |
-| [Arctic ice and shipping](maps/interactive/arctic-shipping/index.html) | Python |
+| [Solar Panda’s reach in four African countries](maps/interactive/solar-panda-reach/index.html) | R, JavaScript, MapLibre |
+| [Arctic ice and shipping](maps/interactive/arctic-shipping/index.html) | Python, JavaScript, WebGL |
 
 ## How the site is organised
 
