@@ -99,15 +99,9 @@
   const ISOS = ['KEN', 'ZMB', 'BEN', 'SEN'];
   const OFFX = { KEN: 0, ZMB: 1e5, BEN: 2e5, SEN: 3e5 };
   const GS = [1, 2, 5, 10, 25, 50];
-  // Always opens on all four countries with new shops off. Only G and R are remembered between visits
-  const st = { G: 5, R: 40, N: 0, scope: 'ALL', sites: [] };
-  try {
-    const s = JSON.parse(localStorage.getItem('spz4') || '{}');
-    ['G', 'R'].forEach((k) => {
-      if (s[k] != null) st[k] = s[k];
-    });
-  } catch (e) {}
-  if (!GS.includes(st.G)) st.G = 5;
+  // What every visit starts on. G: off-grid distance in km (one of GS), R: shop reach in km, N: new shops.
+  // Nothing is saved between visits
+  const st = { G: 2, R: 50, N: 0, scope: 'ALL', sites: [] };
   $('reach').value = st.R;
   $('nsite').value = st.N;
   $('gth').innerHTML = GS.map((g) => `<button type="button" data-g="${g}">${g}</button>`).join('');
@@ -561,9 +555,6 @@
         map.setFeatureState({ source: 'hex', id: i }, { u: v });
       }
     }
-    try {
-      localStorage.setItem('spz4', JSON.stringify({ G: st.G, R: st.R }));
-    } catch (e) {}
     const S = st.scope === 'ALL' ? ISOS : [st.scope];
     const offT = S.reduce((a, i) => a + off[i], 0),
       unT = S.reduce((a, i) => a + unr[i], 0),
